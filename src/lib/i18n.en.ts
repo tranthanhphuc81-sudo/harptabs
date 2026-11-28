@@ -1711,6 +1711,10 @@ export const EN: Record<string, string> = {
   "Dòng {0}: {1}": "Line {0}: {1}",
   // pages/SongView.tsx
   "Theo dõi": "Follow",
+  "Đang theo dõi": "Following",
+  "Đang tìm chỗ…": "Finding your place…",
+  "Nghe: {0}": "Hearing: {0}",
+  "Dừng theo dõi": "Stop following",
   "Đang chơi:": "Playing:",
   "Đang tìm chỗ bạn chơi…": "Finding where you are…",
   "Cứ chơi tự nhiên — chạm nốt nào để theo từ đó.": "Just play — tap any note to follow from there.",

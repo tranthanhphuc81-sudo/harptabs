@@ -503,7 +503,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   const upcoming = useMemo(() => (followMode ? playable.slice(followPos + 1, followPos + 4) : null), [followMode, followPos, playable]);
   const activeToken = activeIdx != null ? flat[activeIdx]?.token : null;
 
-  // nút Theo dõi: luôn hiện cạnh nút phát (cả khi thanh điều khiển thu gọn), không có ở tab đệm rải / bài lời + hợp âm
+  // nút Theo dõi: cạnh "Tự cuộn" ở hàng tuỳ chọn (đều là cách cho trang tự cuộn); không có ở tab đệm rải / bài lời + hợp âm
   const followBtn = !arp && !sheetData ? (
     <button type="button" className={`chip${followMode ? ' on' : ''}`} aria-pressed={followMode} onClick={() => (followMode ? stopMic() : void startFollow())}>
       <Icon name="mic" size={15} /> {tx('Theo dõi')}
@@ -618,6 +618,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
       <div className="view-tools scroll-row no-print" ref={toolsRef}>
         <button type="button" className={`chip${pageTurn ? ' on' : ''}`} aria-pressed={pageTurn} onClick={togglePageTurn}>{tx('Chạm lật trang')}</button>
         <button type="button" className={`chip${autoOn ? ' on' : ''}`} aria-pressed={autoOn} onClick={toggleAuto}>{tx('Tự cuộn')}</button>
+        {followBtn}
         {rec && !isFretted(harpType) && !sheetData && (() => {
           // cỡ hình dưới nốt: 60% – 250%, mỗi bước 20%
           const fs = settings.fingerScale ?? 1;
@@ -703,6 +704,17 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         </div>
       )}
 
+      {followMode && (
+        <div className="follow-bar no-print" role="group" aria-label={tx('Theo dõi')}>
+          <span className={`fb-mic${heard ? ' hearing' : ''}`} aria-hidden="true"><Icon name="mic" size={18} /></span>
+          <span className="fb-text" aria-live="polite">
+            <strong>{followLost ? tx('Đang tìm chỗ…') : tx('Đang theo dõi')}</strong>
+            <small>{heard ? tx('Nghe: {0}', midiToName(heard.nearest, settings.noteNames)) : tx('Đang nghe…')} · {Math.max(0, followPos + 1)}/{playable.length}</small>
+          </span>
+          <button type="button" className="icon-btn fb-stop" onClick={stopMic} aria-label={tx('Dừng theo dõi')}><Icon name="stop" size={18} /></button>
+        </div>
+      )}
+
       {autoShown && (
         <div className="autoscroll-bar no-print" role="group" aria-label={tx('Tự cuộn')}>
           <button type="button" className="icon-btn as-play" onClick={auto.running ? auto.stop : auto.start}
@@ -764,7 +776,6 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         autoStyle={autoStyle}
         autoApplied={autoApplied}
         autoInstrument={autoInstrument}
-        quick={followBtn}
         above={editMode && (canEdit ? (
           <NoteEditor
             note={focus != null ? flat[focus] ?? null : null}
@@ -802,7 +813,6 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
           <button type="button" className={`chip${waitMode ? ' on' : ''}`} aria-pressed={waitMode} onClick={() => (waitMode ? stopWait() : startWait())}>
             <Icon name="mic" size={15} /> {tx('Chờ nốt')}
           </button>
-          {followBtn}
           <button type="button" className="chip" onClick={() => { if (waitMode) stopWait(); if (followMode) stopMic(); setEditMode(false); setKaraoke(true); }}>
             🎤 Karaoke
           </button>

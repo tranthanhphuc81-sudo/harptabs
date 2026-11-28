@@ -495,6 +495,18 @@ input[type='range'] { accent-color: var(--accent); }
 .autoscroll-bar .as-play { font-size: 1rem; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .autoscroll-bar .as-speed { display: grid; min-width: 58px; text-align: center; font: 600 1rem/1.1 var(--font-cond); }
 .autoscroll-bar .as-speed small { font: 500 0.7rem/1.1 var(--font); color: var(--ink-2); }
+/* thanh Theo dõi: cùng chỗ với thanh tự cuộn (hai thanh không hiện cùng lúc) */
+.follow-bar {
+  position: fixed; left: 12px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); z-index: 21;
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border-radius: 999px; max-width: calc(100vw - 110px);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.follow-bar .fb-mic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.follow-bar .fb-mic.hearing { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
+.follow-bar .fb-text { display: grid; min-width: 0; line-height: 1.15; }
+.follow-bar .fb-text strong { font-size: 0.92rem; white-space: nowrap; }
+.follow-bar .fb-text small { font-size: 0.75rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.follow-bar .fb-stop { flex: none; }
 /* đoạn chú giải (có chữ in đậm xen giữa) là một khối, không bị flex tách thành từng mẩu */
 .legend .lg-text { flex-basis: 100%; }
 .lg { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 7px; font: 600 1rem/1 var(--font-cond); }

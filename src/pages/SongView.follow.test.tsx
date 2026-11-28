@@ -103,14 +103,21 @@ describe('Theo dõi: nghe micro, đoán đang ở nốt nào', () => {
     expect(cls(/is-next/)).toEqual([]);
   });
 
-  it('thanh điều khiển thu gọn vẫn có nút Theo dõi (chỉ một nút), mở rộng ra cũng chỉ một nút', async () => {
+  it('nút Theo dõi nằm cạnh Tự cuộn (thanh điều khiển thu gọn hay mở rộng đều chỉ một nút); đang theo dõi có thanh nổi để dừng', async () => {
     await open(false);
-    expect(screen.getByRole('button', { name: 'Hiện đủ thanh điều khiển' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /Theo dõi/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: /Theo dõi/ }));
-    await waitFor(() => expect(mics.length).toBe(1));
-    expect(await screen.findByText(/Cứ chơi tự nhiên/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theo dõi/ }).closest('.view-tools')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hiện đủ thanh điều khiển' }));
     expect(screen.getAllByRole('button', { name: /Theo dõi/ })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Theo dõi/ }));
+    await waitFor(() => expect(mics.length).toBe(1));
+    expect(await screen.findByText('Đang theo dõi')).toBeTruthy();
+    await blow(72);
+    expect(document.querySelector('.follow-bar small')?.textContent).toMatch(/· 1\/7$/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dừng theo dõi' }));
+    expect(mics[0].stopped).toBe(true);
+    expect(screen.queryByText('Đang theo dõi')).toBeNull();
   });
 });

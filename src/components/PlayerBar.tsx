@@ -14,8 +14,6 @@ interface Props {
   loopLabel?: string | null;
   onToggleLoop?: () => void;
   extra?: ReactNode;
-  /** nút luôn hiện cạnh nút phát, kể cả khi thanh thu gọn (vd. Theo dõi) */
-  quick?: ReactNode;
   /** khung phụ nằm trên cùng thanh (ví dụ bảng sửa nốt) */
   above?: ReactNode;
   /** kiểu nhịp app tự chọn cho bài (hiện lựa chọn "Tự chọn theo bài") */
@@ -152,7 +150,7 @@ function BeatTuner({ style, styleName, autoInstrument, sing }: { style: BeatStyl
 
 const COLLAPSED_KEY = 'harptabs.pbCollapsed';
 
-export function PlayerBar({ p, className, loopLabel, onToggleLoop, extra, quick, above, autoStyle, autoApplied = false, autoInstrument }: Props) {
+export function PlayerBar({ p, className, loopLabel, onToggleLoop, extra, above, autoStyle, autoApplied = false, autoInstrument }: Props) {
   const { opts, setOpts } = p;
   const [tuner, setTuner] = useState(false);
   // thu gọn: chỉ còn nút phát ở cuối màn hình, không che tab; chạm nút mở rộng để hiện đủ
@@ -176,7 +174,6 @@ export function PlayerBar({ p, className, loopLabel, onToggleLoop, extra, quick,
           </button>
           {p.countIn != null && <div className="pb-countin" aria-live="assertive">{p.countIn}</div>}
           {p.countIn == null && p.chord && <div className="pb-chord" title={t('Hợp âm đệm')}>{p.chord}</div>}
-          {quick}
           <button type="button" className="icon-btn pb-expand" onClick={toggleCollapsed} aria-label={t('Hiện đủ thanh điều khiển')} aria-expanded={false} title={t('Hiện đủ: tốc độ, beat, lặp đoạn…')}>
             <Icon name="sliders" size={20} />
           </button>
