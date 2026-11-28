@@ -14,7 +14,7 @@ Sổ Tab Organ
 Tab organ 61 phím, piano 88 phím có số ngón, hợp âm tay trái, nhạc đệm.
 ```
 
-## Mô tả đầy đủ (1906/4000)
+## Mô tả đầy đủ (2024/4000)
 
 ```text
 Sổ Tab Organ là sổ bài và người bạn tập cho đàn organ (keyboard) 61 phím và piano 88 phím.
@@ -31,6 +31,7 @@ CHƠI CÙNG BÀI HÁT
 • Tự cuộn: trang tab tự trôi theo tốc độ chơi của bạn, không cần dùng tay.
 • Karaoke: lời chạy theo nhạc, chấm điểm giọng hát qua micro, thu âm và nghe lại.
 • Chờ nốt: app chỉ đi tiếp khi bạn chơi đúng nốt, chấm điểm sau mỗi lượt tập.
+• Theo dõi: cứ chơi tự nhiên, app nghe micro biết bạn đang ở nốt nào, tự cuộn tab tới đó và làm nổi các nốt sắp chơi.
 • Dò nốt bằng micro: biết ngay mình đang ra nốt gì, cao hay thấp bao nhiêu.
 
 NHẬP BÀI MỚI

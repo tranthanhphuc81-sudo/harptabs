@@ -14,7 +14,7 @@ Keyboard & Piano Tabs – Sổ Tab
 Keyboard (61 keys) and piano (88 keys) tabs with finger numbers and chords.
 ```
 
-## Full description (2149/4000)
+## Full description (2274/4000)
 
 ```text
 Available in English and Vietnamese: the app follows your phone's language, and you can switch any time in Settings.
@@ -33,6 +33,7 @@ PLAY ALONG
 • Auto-scroll: the tab scrolls by itself at your own tempo while you play, no hands needed.
 • Karaoke: lyrics follow the music, pitch scoring through the microphone, record and listen back.
 • Wait mode: the app only moves on when you play the right note, and scores each run.
+• Follow mode: just play — the app listens, knows which note you're on, scrolls the tab there and highlights the next notes.
 • Tuner: see which note you are playing and how far off it is.
 
 ADD NEW SONGS

@@ -14,7 +14,7 @@ Sổ Tab Guitar
 Tab guitar, ukulele, sơ đồ hợp âm, capo, lời + hợp âm có nhạc đệm, lên dây.
 ```
 
-## Mô tả đầy đủ (1913/4000)
+## Mô tả đầy đủ (2031/4000)
 
 ```text
 Sổ Tab Guitar là sổ bài và người bạn tập cho guitar 6 dây và ukulele 4 dây.
@@ -32,6 +32,7 @@ CHƠI CÙNG BÀI HÁT
 • Tự cuộn: trang tab tự trôi theo tốc độ chơi của bạn, không cần dùng tay.
 • Karaoke: lời chạy theo nhạc, chấm điểm giọng hát qua micro, thu âm và nghe lại.
 • Chờ nốt: app chỉ đi tiếp khi bạn chơi đúng nốt, chấm điểm sau mỗi lượt tập.
+• Theo dõi: cứ chơi tự nhiên, app nghe micro biết bạn đang ở nốt nào, tự cuộn tab tới đó và làm nổi các nốt sắp chơi.
 • Dò nốt bằng micro: biết ngay mình đang ra nốt gì, cao hay thấp bao nhiêu.
 
 NHẬP BÀI MỚI

@@ -14,7 +14,7 @@ Melodica Tabs – Sổ Tab
 Melodica (pianica) 32/37-key tabs with keyboard pictures and finger numbers.
 ```
 
-## Full description (2053/4000)
+## Full description (2178/4000)
 
 ```text
 Available in English and Vietnamese: the app follows your phone's language, and you can switch any time in Settings.
@@ -33,6 +33,7 @@ PLAY ALONG
 • Auto-scroll: the tab scrolls by itself at your own tempo while you play, no hands needed.
 • Karaoke: lyrics follow the music, pitch scoring through the microphone, record and listen back.
 • Wait mode: the app only moves on when you play the right note, and scores each run.
+• Follow mode: just play — the app listens, knows which note you're on, scrolls the tab there and highlights the next notes.
 • Tuner: see which note you are playing and how far off it is.
 
 ADD NEW SONGS
