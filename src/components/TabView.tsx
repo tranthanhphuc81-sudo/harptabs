@@ -14,6 +14,8 @@ interface Props {
   active?: number | null;
   /** nốt đang được chọn để sửa (viền riêng, không đổi theo nhạc đang chạy) */
   selected?: number | null;
+  /** chế độ Theo dõi: mấy nốt sắp chơi (chỉ số flat, gần nhất trước) — tô đậm nhạt dần; trang cuộn để thấy nhiều dòng sắp tới */
+  upcoming?: number[] | null;
   onNoteClick?: (flatIndex: number) => void;
   showNames?: boolean;
   nameStyle?: NoteNameStyle;
@@ -71,6 +73,8 @@ interface LineProps {
   /** nốt đang sáng nếu nằm trong dòng này, không thì -1 (dòng khác giữ nguyên, không vẽ lại) */
   active: number;
   selected: number;
+  /** nốt sắp chơi trong dòng này: "chỉ số flat:bậc" cách nhau dấu phẩy (chuỗi để dòng khác không phải vẽ lại) */
+  next: string;
   clickable: boolean;
   onNote: (fi: number) => void;
   showNames?: boolean;
@@ -83,7 +87,9 @@ interface LineProps {
   manualFingers?: Set<number>;
 }
 
-const Line = memo(function Line({ events, si, li, index, active, selected, clickable, onNote, showNames, nameStyle, chordsAt, onChord, harpType, harpKey, fingerNums, manualFingers }: LineProps) {
+const Line = memo(function Line({ events, si, li, index, active, selected, next, clickable, onNote, showNames, nameStyle, chordsAt, onChord, harpType, harpKey, fingerNums, manualFingers }: LineProps) {
+  const nextLevel = new Map<number, number>();
+  if (next) for (const part of next.split(',')) { const [fi, lv] = part.split(':'); nextLevel.set(Number(fi), Number(lv)); }
   return (
     <div className="tabline">
       {events.map((ev, ei) => {
@@ -91,7 +97,7 @@ const Line = memo(function Line({ events, si, li, index, active, selected, click
         const isRest = ev.token === null;
         const draw = !!ev.token?.startsWith('-');
         const bad = !isRest && ev.midi === null;
-        const cls = ['nt', isRest ? 'rest' : draw ? 'draw' : 'blow', bad ? 'bad' : '', fi === active ? 'is-active' : '', fi === selected ? 'is-selected' : '']
+        const cls = ['nt', isRest ? 'rest' : draw ? 'draw' : 'blow', bad ? 'bad' : '', fi === active ? 'is-active' : '', fi === selected ? 'is-selected' : '', nextLevel.has(fi) ? `is-next is-next-${nextLevel.get(fi)}` : '']
           .filter(Boolean).join(' ');
         const label = isRest ? t('nghỉ {0} phách', ev.beats) : t('{0} lỗ {1}{2}', draw ? t('hút') : t('thổi'), ev.token!.replace('-', '').replace('<', harpType && isTwoRowChromatic(harpType) ? t(' hàng trên') : t(' bấm gạt')), ev.lyric ? `, ${ev.lyric}` : '');
         const note = (
@@ -145,7 +151,7 @@ export function visibleBand(): [number, number] {
   return [0, bottom];
 }
 
-function TabViewInner({ parsed, flat, active, selected, onNoteClick, showNames, nameStyle = 'letter', size = 'm', compact, chords, onChordClick, harpType, harpKey, fingerNums, manualFingers }: Props) {
+function TabViewInner({ parsed, flat, active, selected, upcoming, onNoteClick, showNames, nameStyle = 'letter', size = 'm', compact, chords, onChordClick, harpType, harpKey, fingerNums, manualFingers }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const lastLine = useRef<string>('');
   // hàm bấm nốt / hợp âm giữ cố định giữa các lần vẽ (trang cha tạo hàm mới mỗi lần) để các dòng không phải vẽ lại
@@ -176,14 +182,17 @@ function TabViewInner({ parsed, flat, active, selected, onNoteClick, showNames, 
     return m;
   }, [chords, flat]);
 
+  // Theo dõi mà chưa chơi nốt nào: bám theo nốt sắp chơi đầu tiên
+  const following = upcoming != null;
+  const anchor = active ?? (following ? upcoming[0] ?? null : null);
   useEffect(() => {
-    if (active == null || !ref.current) return;
-    const f = flat[active];
+    if (anchor == null || !ref.current) return;
+    const f = flat[anchor];
     if (!f) return;
     const lineKey = `${f.sectionIndex}.${f.lineIndex}`;
     const lineChanged = lineKey !== lastLine.current;
     lastLine.current = lineKey;
-    const el = ref.current.querySelector(`[data-i="${active}"]`);
+    const el = ref.current.querySelector(`[data-i="${anchor}"]`);
     if (!el) return;
     // vùng nhìn thấy thật: trừ thanh điều khiển và thanh menu dính ở cuối màn hình
     const [top, bottom] = visibleBand();
@@ -191,10 +200,25 @@ function TabViewInner({ parsed, flat, active, selected, onNoteClick, showNames, 
     const margin = Math.min(72, (bottom - top) / 4);
     const hidden = r.top < top + margin || r.bottom > bottom - margin;
     // sang dòng mới, hoặc nốt (dòng dài xuống hàng) trôi vào sau thanh điều khiển: đưa nốt về giữa vùng nhìn thấy
+    // (Theo dõi: đưa lên khoảng 1/3 trên để thấy nhiều dòng sắp chơi hơn)
     if (!lineChanged && !hidden) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top: (r.top + r.bottom) / 2 - (top + bottom) / 2, behavior: reduce ? 'auto' : 'smooth' });
-  }, [active, flat]);
+    const target = following ? top + (bottom - top) * 0.35 : (top + bottom) / 2;
+    window.scrollBy({ top: (r.top + r.bottom) / 2 - target, behavior: reduce ? 'auto' : 'smooth' });
+  }, [anchor, flat, following]);
+
+  // nốt sắp chơi gom theo dòng: "s.l" → "fi:bậc,fi:bậc"
+  const nextByLine = useMemo(() => {
+    const m = new Map<string, string>();
+    upcoming?.forEach((fi, k) => {
+      const f = flat[fi];
+      if (!f) return;
+      const key = `${f.sectionIndex}.${f.lineIndex}`;
+      const part = `${fi}:${k + 1}`;
+      m.set(key, m.has(key) ? `${m.get(key)},${part}` : part);
+    });
+    return m;
+  }, [upcoming, flat]);
 
   // nốt vừa chọn để sửa: đưa lên vùng nhìn thấy, không để thanh điều khiển / bảng sửa che
   useEffect(() => {
@@ -225,6 +249,7 @@ function TabViewInner({ parsed, flat, active, selected, onNoteClick, showNames, 
               <Line key={li} events={line.events} si={si} li={li} index={index}
                 active={act && act.sectionIndex === si && act.lineIndex === li ? active! : -1}
                 selected={sel && sel.sectionIndex === si && sel.lineIndex === li ? selected! : -1}
+                next={nextByLine.get(`${si}.${li}`) ?? ''}
                 clickable={!!onNoteClick} onNote={onNote} showNames={showNames} nameStyle={nameStyle}
                 chordsAt={chordsAt} onChord={onChord} harpType={harpType} harpKey={harpKey} fingerNums={fingerNums} manualFingers={manualFingers} />
             ),

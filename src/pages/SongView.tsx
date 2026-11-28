@@ -15,7 +15,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db, deleteSongs, downloadJson, exportOne, newId, slugify } from '../lib/db';
 import { BRAND, IS_HARMONICA_APP, SHOWN_HARP_TYPES } from '../appConfig';
-import { HARP_KEYS, HARP_TYPE_LABEL, HarpKey, harpKeyLabel, HarpType, harpName, harpTypeOf, isChromatic, isFingered, isFixedKey, isFretted, isKalimba, isDanBau, isOcarina, isPianica, isOrgan, isKeyboard, isTranh, isRecorder, isSaoTruc, isTremolo, isTwoRowChromatic, midiToName, parseToken, recorderKey, songTonality } from '../lib/harp';
+import { HARP_KEYS, HARP_TYPE_LABEL, HarpKey, harpKeyLabel, HarpType, harpName, harpTypeOf, isChromatic, isFingered, isFixedKey, isFretted, isKalimba, isDanBau, isOcarina, isPianica, isOrgan, isKeyboard, isTranh, isRecorder, isSaoTruc, isTremolo, isTwoRowChromatic, midiToName, midiToHz, harpLayout, parseToken, recorderKey, songTonality } from '../lib/harp';
 import { countTechniques, flatten, parseTab } from '../lib/tabText';
 import { rekeyBody } from '../lib/converter';
 import { beatsPerBar, Song } from '../lib/types';
@@ -40,6 +40,7 @@ import { ScanPageView } from '../components/ScanPageView';
 import type { SongScan } from '../lib/scanStore';
 import { useAppState } from '../state';
 import { MicPitch, PitchReading } from '../audio/pitch';
+import { SongFollower } from '../lib/followAlong';
 import { previewNote } from '../audio/engine';
 import { ChordSegment, harmonizeSegments, parseTonality, segKey, transposeChords, transposeSpans } from '../audio/harmony';
 import { getEffectivePrefs, setBeatPrefs, setSongInstrument, useBeatPrefs } from '../audio/beatPrefs';
@@ -204,6 +205,11 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   const [waitIdx, setWaitIdx] = useState(0);
   const [heard, setHeard] = useState<PitchReading | null>(null);
   const micRef = useRef<MicPitch | null>(null);
+  // chế độ Theo dõi: chơi tự do, app nghe micro đoán đang ở nốt nào (vị trí trong `playable`, -1 = chưa chơi)
+  const [followMode, setFollowMode] = useState(false);
+  const [followPos, setFollowPos] = useState(-1);
+  const [followLost, setFollowLost] = useState(false);
+  const followerRef = useRef<SongFollower | null>(null);
   const practicedMarked = useRef(false);
 
   const playable = useMemo(() => flat.map((f, i) => (f.midi !== null && f.token ? i : -1)).filter((i) => i >= 0), [flat]);
@@ -240,6 +246,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
     toggle: () => {
       if (p.playing) return p.stop();
       if (waitMode) stopWait();
+      if (followMode) stopMic();
       markPracticed();
       p.play(p.opts.loop ? undefined : focus ?? undefined);
     },
@@ -294,7 +301,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   const [autoOn, setAutoOn] = useState(() => { try { return localStorage.getItem(AUTO_SCROLL_KEY) === '1'; } catch { return false; } });
   const [autoPct, setAutoPct] = useState(() => { try { return clampScrollPct(Number(localStorage.getItem(AUTO_SCROLL_PCT_KEY)) || 100); } catch { return 100; } });
   const auto = useAutoScroll('.tab-pager', flat, (song.bpm * autoPct) / 100, '.autoscroll-bar');
-  const autoShown = autoOn && !p.playing && !waitMode && !editMode;
+  const autoShown = autoOn && !p.playing && !waitMode && !followMode && !editMode;
   const toggleAuto = () => {
     setAutoOn((v) => {
       try { localStorage.setItem(AUTO_SCROLL_KEY, v ? '0' : '1'); } catch { /* không lưu được thì thôi */ }
@@ -313,7 +320,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   useEffect(() => { if (!autoShown) stopAuto(); }, [autoShown, stopAuto]);
 
   const onPagerClick = (e: React.MouseEvent) => {
-    if (!pageTurn || p.playing || waitMode || editMode || autoShown) return;
+    if (!pageTurn || p.playing || waitMode || followMode || editMode || autoShown) return;
     // chạm tên hợp âm vẫn mở bảng chọn hợp âm
     if ((e.target as HTMLElement).closest('.nt-chord')) return;
     e.stopPropagation();
@@ -357,6 +364,12 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
       return;
     }
     setFocus(fi);
+    if (followMode) {
+      // theo dõi lại từ nốt vừa chạm
+      const k = playable.indexOf(fi);
+      if (k >= 0 && followerRef.current) { followerRef.current.reset(k - 1); setFollowPos(k - 1); setFollowLost(false); }
+      return;
+    }
     if (waitMode) {
       const k = playable.indexOf(fi);
       // nhảy sang nốt khác: nốt đang chờ không tính điểm
@@ -381,6 +394,8 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
     micRef.current?.stop();
     micRef.current = null;
     setWaitMode(false);
+    setFollowMode(false);
+    followerRef.current = null;
     setHeard(null);
   };
 
@@ -399,6 +414,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
 
   const startWait = async (from?: number) => {
     p.stop();
+    if (followMode) stopMic();
     setResult(null);
     const startAt = from ?? (focus != null ? Math.max(0, playable.indexOf(focus)) : 0);
     const sc = new WaitScorer(playable.length - startAt);
@@ -426,10 +442,47 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
       toast((e as Error).name === 'NotAllowedError' ? tx('Cần cho phép dùng micro để luyện chế độ chờ nốt') : (e as Error).message);
     }
   };
+
+  // ----- chế độ Theo dõi (micro, không chấm điểm) -----
+  /** đàn trầm (guitar, đàn bầu…): hạ ngưỡng dò xuống dưới nốt thấp nhất của đàn */
+  const lowHz = useMemo(() => {
+    const layout = harpLayout(song.harpKey, harpType);
+    const min = layout.reduce((m, n) => Math.min(m, n.midi), Infinity);
+    return Number.isFinite(min) ? Math.min(150, midiToHz(min) * 0.85) : 150;
+  }, [song.harpKey, harpType]);
+  const startFollow = async () => {
+    p.stop();
+    if (waitMode) await finishWait(false);
+    setResult(null);
+    const start = focus != null ? Math.max(0, playable.indexOf(focus)) - 1 : -1;
+    const follower = new SongFollower(playable.map((fi) => flat[fi].midi!), start);
+    const mic = new MicPitch({ minHz: lowHz });
+    let lastPos = start, lastLost = false;
+    mic.onReading = (r) => {
+      setHeard(r);
+      if (followerRef.current !== follower) return;
+      follower.feed(r);
+      // chỉ vẽ lại khi đổi chỗ, không phải mỗi khung hình
+      if (follower.pos !== lastPos) { lastPos = follower.pos; setFollowPos(lastPos); }
+      if (follower.lost !== lastLost) { lastLost = follower.lost; setFollowLost(lastLost); }
+    };
+    try {
+      await mic.start();
+      micRef.current = mic;
+      followerRef.current = follower;
+      markPracticed();
+      setFollowPos(start);
+      setFollowLost(false);
+      setFollowMode(true);
+    } catch (e) {
+      mic.stop();
+      toast((e as Error).name === 'NotAllowedError' ? tx('Cần cho phép dùng micro để app nghe bạn chơi') : (e as Error).message);
+    }
+  };
   useEffect(() => () => micRef.current?.stop(), []);
 
-  useWakeLock(p.playing || waitMode || auto.running);
-  usePracticeTimer('bai-hat', p.playing || waitMode);
+  useWakeLock(p.playing || waitMode || followMode || auto.running);
+  usePracticeTimer('bai-hat', p.playing || waitMode || followMode);
 
   // đổi kèn đang xem: tab mới, vị trí nốt cũ không còn đúng → dừng phát / chờ nốt (không chấm điểm lượt dở)
   const viewKey = `${song.harpType ?? ''}|${song.harpKey}|${song.body.length}|${fit?.shift ?? ''}`;
@@ -446,7 +499,8 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi đổi kèn đang xem
   }, [viewKey]);
 
-  const activeIdx = waitMode ? playable[waitIdx] ?? null : p.active ?? focus;
+  const activeIdx = waitMode ? playable[waitIdx] ?? null : followMode ? (followPos >= 0 ? playable[followPos] ?? null : null) : p.active ?? focus;
+  const upcoming = useMemo(() => (followMode ? playable.slice(followPos + 1, followPos + 4) : null), [followMode, followPos, playable]);
   const activeToken = activeIdx != null ? flat[activeIdx]?.token : null;
 
   const toggleFav = () => db.songs.update(song.id, { favorite: !song.favorite });
@@ -627,6 +681,21 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         </div>
       )}
 
+      {followMode && (
+        <div className="wait-banner follow-banner" role="status">
+          {followLost
+            ? <span>{tx('Đang tìm chỗ bạn chơi…')}</span>
+            : <span>{tx('Đang chơi:')} <strong className="wb-target">{activeToken ?? '–'}</strong>
+              {activeIdx != null && flat[activeIdx]?.midi != null && <span className="muted"> ({midiToName(flat[activeIdx].midi!, settings.noteNames)})</span>}
+            </span>}
+          <span>{tx('Nghe được:')} <strong>{heard ? midiToName(heard.nearest, settings.noteNames) : '…'}</strong>
+            {heard && <span className={`cents ${Math.abs(heard.cents) < 20 ? 'ok' : ''}`}>{heard.cents > 0 ? '+' : ''}{Math.round(heard.cents)}¢</span>}
+          </span>
+          <span className="muted">{Math.max(0, followPos + 1)}/{playable.length}</span>
+          <span className="small muted fb-hint">{tx('Cứ chơi tự nhiên — chạm nốt nào để theo từ đó.')}</span>
+        </div>
+      )}
+
       {autoShown && (
         <div className="autoscroll-bar no-print" role="group" aria-label={tx('Tự cuộn')}>
           <button type="button" className="icon-btn as-play" onClick={auto.running ? auto.stop : auto.start}
@@ -637,7 +706,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         </div>
       )}
       {autoShown && !auto.running && <p className="small muted no-print page-turn-hint">{tx('Tự cuộn: bấm ▶, trang trôi theo nhịp bài (chỉnh nhanh / chậm bằng − +). Chạm hay kéo màn hình là dừng; bấm ▶ lại để chạy tiếp từ dòng đang xem.')}</p>}
-      {pageTurn && !autoShown && !p.playing && !waitMode && !editMode && <p className="small muted no-print page-turn-hint">{tx('Chạm phần dưới màn hình để sang trang, phần trên để lùi trang.')}</p>}
+      {pageTurn && !autoShown && !p.playing && !waitMode && !followMode && !editMode && <p className="small muted no-print page-turn-hint">{tx('Chạm phần dưới màn hình để sang trang, phần trên để lùi trang.')}</p>}
       <div className="tab-pager" onClickCapture={onPagerClick}>
       {sheetData
         ? <SheetView lines={sheetData.lines} slots={sheetData.slots} capo={capo} active={p.active ?? null} onSeek={(i) => p.play(i)} />
@@ -651,6 +720,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         parsed={arp?.parsed ?? parsed}
         flat={flat}
         active={activeIdx}
+        upcoming={upcoming}
         selected={editMode && canEdit ? focus : null}
         onNoteClick={onNoteClick}
         showNames={settings.showNoteNames}
@@ -724,7 +794,10 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
           <button type="button" className={`chip${waitMode ? ' on' : ''}`} aria-pressed={waitMode} onClick={() => (waitMode ? stopWait() : startWait())}>
             <Icon name="mic" size={15} /> {tx('Chờ nốt')}
           </button>
-          <button type="button" className="chip" onClick={() => { if (waitMode) stopWait(); setEditMode(false); setKaraoke(true); }}>
+          <button type="button" className={`chip${followMode ? ' on' : ''}`} aria-pressed={followMode} onClick={() => (followMode ? stopMic() : void startFollow())}>
+            <Icon name="mic" size={15} /> {tx('Theo dõi')}
+          </button>
+          <button type="button" className="chip" onClick={() => { if (waitMode) stopWait(); if (followMode) stopMic(); setEditMode(false); setKaraoke(true); }}>
             🎤 Karaoke
           </button>
         </>}

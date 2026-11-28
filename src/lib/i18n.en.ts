@@ -1710,6 +1710,11 @@ export const EN: Record<string, string> = {
   "# Đoạn 1\n4 4 -4 4 7 -7:2\nHap-py birth-day to you": "# Section 1\\n4 4 -4 4 7 -7:2\\nHap-py birth-day to you",
   "Dòng {0}: {1}": "Line {0}: {1}",
   // pages/SongView.tsx
+  "Theo dõi": "Follow",
+  "Đang chơi:": "Playing:",
+  "Đang tìm chỗ bạn chơi…": "Finding where you are…",
+  "Cứ chơi tự nhiên — chạm nốt nào để theo từ đó.": "Just play — tap any note to follow from there.",
+  "Cần cho phép dùng micro để app nghe bạn chơi": "Allow microphone access so the app can hear you play",
   "Không tìm thấy bài này.": "Song not found.",
   "ở ô lấy đà": "in the pickup bar",
   "ô nhịp {0}{1}": "bar {0}{1}",

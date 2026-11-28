@@ -547,6 +547,12 @@ input[type='range'] { accent-color: var(--accent); }
 .nt.is-active .tok-bend, .nt.is-active .tok-over, .nt.is-active .tok-slide { color: inherit; }
 .nt.is-active .nt-lyric { font-weight: 600; }
 .nt:hover:not(.is-active) .nt-hole { filter: brightness(0.96); }
+/* chế độ Theo dõi: 3 nốt sắp chơi, đậm nhạt dần */
+.nt.is-next .nt-hole { outline: 3px solid color-mix(in srgb, var(--ink) var(--next-mix), transparent); outline-offset: 2px; }
+.nt.is-next-1 { --next-mix: 85%; }
+.nt.is-next-2 { --next-mix: 55%; }
+.nt.is-next-3 { --next-mix: 32%; }
+.nt.is-next-1 .nt-hole { transform: translateY(-1px); }
 
 /* nốt đang chọn để sửa */
 .nt.is-selected .nt-hole { outline: 3px solid var(--accent, var(--ink)); outline-offset: 2px; }
@@ -622,6 +628,7 @@ input[type='range'] { accent-color: var(--accent); }
   background: var(--draw-fill);
 }
 .wb-target { font: 600 1.4rem/1 var(--font-cond); }
+.follow-banner .fb-hint { flex-basis: 100%; }
 .cents { margin-left: 6px; font-size: 0.85rem; color: var(--bend); }
 .cents.ok { color: var(--ok); }
 
@@ -1042,6 +1049,7 @@ input[type='range'] { accent-color: var(--accent); }
   .nt-hole, .lg, .keyplate { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .nt.is-active .nt-hole { background: var(--blow-fill); color: var(--blow); }
   .nt.draw.is-active .nt-hole { background: var(--draw-fill); color: var(--draw); }
+  .nt.is-next .nt-hole { outline: none; transform: none; }
   /* không cắt đôi dòng tab (kèm lời) hay tiêu đề đoạn sang trang sau */
   .tabline, .nt-cell { break-inside: avoid; page-break-inside: avoid; }
   .tab-section-title { break-after: avoid; page-break-after: avoid; }
