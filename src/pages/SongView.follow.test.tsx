@@ -34,6 +34,8 @@ beforeAll(() => {
 });
 beforeEach(async () => {
   mics.length = 0;
+  // mỗi test mở trang với thanh điều khiển thu gọn (app nhớ lựa chọn mở rộng của test trước)
+  globalThis.localStorage?.setItem('harptabs.pbCollapsed', '1');
   await db.songs.clear();
   // kèn C: 4 = C5 (72), 5 = E5 (76), 6 = G5 (79), -4 = D5 (74), -5 = F5 (77), 7 = C6 (84)
   await db.songs.put(blankSong({ id: 'f', title: 'Theo thử', body: '4 5 6 -4 -5 7 4', harpKey: 'C' }));
@@ -46,9 +48,9 @@ const open = async (expandBar = true) => {
       <Routes><Route path="/song/:id" element={<SongView />} /></Routes>
     </MemoryRouter>,
   );
-  // thanh điều khiển thu gọn: mở ra để thấy các nút Chờ nốt / Theo dõi
-  const expand = await screen.findByRole('button', { name: 'Hiện đủ thanh điều khiển' }).catch(() => null);
-  if (expand && expandBar) fireEvent.click(expand);
+  // chờ trang tải xong bài (máy CI chậm); thanh điều khiển thu gọn: mở ra khi cần thấy đủ nút
+  const expand = await screen.findByRole('button', { name: 'Hiện đủ thanh điều khiển' }, { timeout: 8000 });
+  if (expandBar) fireEvent.click(expand);
 };
 
 /** thổi một nốt: vài khung đều rồi khoảng lặng */
