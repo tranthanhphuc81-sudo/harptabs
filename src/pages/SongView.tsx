@@ -503,6 +503,13 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   const upcoming = useMemo(() => (followMode ? playable.slice(followPos + 1, followPos + 4) : null), [followMode, followPos, playable]);
   const activeToken = activeIdx != null ? flat[activeIdx]?.token : null;
 
+  // nút Theo dõi: luôn hiện cạnh nút phát (cả khi thanh điều khiển thu gọn), không có ở tab đệm rải / bài lời + hợp âm
+  const followBtn = !arp && !sheetData ? (
+    <button type="button" className={`chip${followMode ? ' on' : ''}`} aria-pressed={followMode} onClick={() => (followMode ? stopMic() : void startFollow())}>
+      <Icon name="mic" size={15} /> {tx('Theo dõi')}
+    </button>
+  ) : null;
+
   const toggleFav = () => db.songs.update(song.id, { favorite: !song.favorite });
   const exportSong = () => downloadJson(exportOne(original), `${slugify(original.title)}.harptab.json`);
   // trình duyệt không cho chép tự động: hiện link để người dùng tự chép
@@ -757,6 +764,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         autoStyle={autoStyle}
         autoApplied={autoApplied}
         autoInstrument={autoInstrument}
+        quick={followBtn}
         above={editMode && (canEdit ? (
           <NoteEditor
             note={focus != null ? flat[focus] ?? null : null}
@@ -794,9 +802,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
           <button type="button" className={`chip${waitMode ? ' on' : ''}`} aria-pressed={waitMode} onClick={() => (waitMode ? stopWait() : startWait())}>
             <Icon name="mic" size={15} /> {tx('Chờ nốt')}
           </button>
-          <button type="button" className={`chip${followMode ? ' on' : ''}`} aria-pressed={followMode} onClick={() => (followMode ? stopMic() : void startFollow())}>
-            <Icon name="mic" size={15} /> {tx('Theo dõi')}
-          </button>
+          {followBtn}
           <button type="button" className="chip" onClick={() => { if (waitMode) stopWait(); if (followMode) stopMic(); setEditMode(false); setKaraoke(true); }}>
             🎤 Karaoke
           </button>

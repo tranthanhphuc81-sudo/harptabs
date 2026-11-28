@@ -40,7 +40,7 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-const open = async () => {
+const open = async (expandBar = true) => {
   render(
     <MemoryRouter initialEntries={['/song/f']}>
       <Routes><Route path="/song/:id" element={<SongView />} /></Routes>
@@ -48,7 +48,7 @@ const open = async () => {
   );
   // thanh điều khiển thu gọn: mở ra để thấy các nút Chờ nốt / Theo dõi
   const expand = await screen.findByRole('button', { name: 'Hiện đủ thanh điều khiển' }).catch(() => null);
-  if (expand) fireEvent.click(expand);
+  if (expand && expandBar) fireEvent.click(expand);
 };
 
 /** thổi một nốt: vài khung đều rồi khoảng lặng */
@@ -99,5 +99,16 @@ describe('Theo dõi: nghe micro, đoán đang ở nốt nào', () => {
     expect(mics[0].stopped).toBe(true);
     expect(screen.queryByText(/Cứ chơi tự nhiên/)).toBeNull();
     expect(cls(/is-next/)).toEqual([]);
+  });
+
+  it('thanh điều khiển thu gọn vẫn có nút Theo dõi (chỉ một nút), mở rộng ra cũng chỉ một nút', async () => {
+    await open(false);
+    expect(screen.getByRole('button', { name: 'Hiện đủ thanh điều khiển' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Theo dõi/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Theo dõi/ }));
+    await waitFor(() => expect(mics.length).toBe(1));
+    expect(await screen.findByText(/Cứ chơi tự nhiên/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hiện đủ thanh điều khiển' }));
+    expect(screen.getAllByRole('button', { name: /Theo dõi/ })).toHaveLength(1);
   });
 });
