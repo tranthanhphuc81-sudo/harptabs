@@ -78,10 +78,15 @@ describe('SongFollower', () => {
     expect(f.pos).toBe(2);
   });
 
-  it('bỏ một hai nốt thì nhảy tới', () => {
+  it('bỏ một nốt thì nhảy tới ngay; bỏ hai nốt trở lên thì chờ nốt sau xác nhận', () => {
     const f = new SongFollower(seq, 0);
-    blow(f, 65); // bỏ Rê, Mi
-    expect(f.pos).toBe(3);
+    blow(f, 64); // bỏ Rê
+    expect(f.pos).toBe(2);
+    const g = new SongFollower(seq, 0);
+    blow(g, 65); // bỏ Rê, Mi: có thể chỉ là tiếng nhiễu
+    expect(g.pos).toBe(0);
+    blow(g, 67); // nốt sau khớp tiếp: đúng là đã bỏ nốt
+    expect(g.pos).toBe(4);
   });
 
   it('nốt lệch quãng tám vẫn khớp, nhưng nốt đúng hẳn được ưu tiên', () => {
@@ -89,21 +94,23 @@ describe('SongFollower', () => {
     blow(f, 74); // Rê cao một quãng tám
     expect(f.pos).toBe(1);
     // nốt kế lệch quãng tám, nốt sau nữa đúng hẳn: chọn nốt đúng hẳn
-    const g = new SongFollower([60, 72, 60], 0);
-    blow(g, 60);
+    const g = new SongFollower([60, 74, 62], 0);
+    blow(g, 62);
     expect(g.pos).toBe(2);
     // nốt đúng hẳn ở quá xa (bỏ 3 nốt): chọn nốt kế lệch quãng tám
-    const h = new SongFollower([60, 72, 62, 64, 60], 0);
-    blow(h, 60);
+    const h = new SongFollower([60, 74, 64, 65, 62], 0);
+    blow(h, 62);
     expect(h.pos).toBe(1);
   });
 
-  it('chơi lại vài nốt thì lùi lại', () => {
+  it('chơi lại vài nốt thì lùi lại khi nốt sau xác nhận', () => {
     const f = new SongFollower(seq, 4);
-    blow(f, 64); // quay lại Mi
-    expect(f.pos).toBe(2);
+    blow(f, 64); // quay lại Mi: một nốt thì chưa lùi
+    expect(f.pos).toBe(4);
     blow(f, 65);
     expect(f.pos).toBe(3);
+    blow(f, 67);
+    expect(f.pos).toBe(4);
   });
 
   it('nốt lặp: Sol Sol La Sol theo đúng từng nốt', () => {
@@ -119,13 +126,14 @@ describe('SongFollower', () => {
     const long = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 61, 63, 66, 68, 70];
     const f = new SongFollower(long, 0);
     // chơi luôn từ nốt 10 trở đi, xa ngoài tầm nhìn trước
-    blow(f, 61); blow(f, 63);
+    blow(f, 61); blow(f, 63); blow(f, 66);
     expect(f.pos).toBe(0);
-    blow(f, 66);
-    expect(f.pos).toBe(12);
-    expect(f.lost).toBe(false);
+    expect(f.lost).toBe(true);
     blow(f, 68);
     expect(f.pos).toBe(13);
+    expect(f.lost).toBe(false);
+    blow(f, 70);
+    expect(f.pos).toBe(14);
   });
 
   it('nhiều nốt sai liền không khớp đoạn nào thì báo đang lạc, chỗ cũ giữ nguyên', () => {
@@ -152,5 +160,47 @@ describe('SongFollower', () => {
     f.reset(9);
     blow(f, 57);
     expect(f.pos).toBe(10);
+  });
+
+  // Kìa con bướm vàng (Đô Rê Mi Đô ×2, Mi Fa Sol ×2, …): nhiều nốt lặp, đoạn sau giống đoạn trước
+  const song = [60, 62, 64, 60, 60, 62, 64, 60, 64, 65, 67, 64, 65, 67, 67, 69, 67, 65, 64, 60, 67, 69, 67, 65, 64, 60, 60, 55, 60, 60, 55, 60];
+
+  it('nhạc cụ thật: chen tiếng nhiễu (bồi âm, tiếng lướt, nốt lạ) vẫn đi đúng thứ tự, không nhảy lung tung', () => {
+    const f = new SongFollower(song);
+    // tiếng nhiễu lấy từ chính các nốt trong bài (dễ trùng nốt phía trước nhất), đổi dần
+    const noise = [67, 72, 65, 55, 69, 76, 62, 64, 48, 71];
+    for (let t = 0; t < song.length; t++) {
+      blow(f, song[t]);
+      expect(f.pos).toBe(t);
+      if (t % 2 === 1) {
+        blow(f, noise[t % noise.length], 5, 3);
+        // nhiễu không kéo đi quá một nốt, không lùi
+        expect(f.pos).toBeGreaterThanOrEqual(t);
+        expect(f.pos).toBeLessThanOrEqual(t + 1);
+      }
+    }
+    expect(f.lost).toBe(false);
+  });
+
+  it('nhạc cụ thật: tiếng vang / gảy lại cùng nốt và nhầm quãng tám giữa chừng không làm nhảy', () => {
+    const f = new SongFollower(song);
+    for (let t = 0; t < 12; t++) {
+      blow(f, song[t]);
+      // chỗ bài có hai nốt giống nhau liền thì tiếng vang / bồi âm không phân biệt được với nốt kế, bỏ qua
+      if (song[t + 1] === song[t]) continue;
+      blow(f, song[t] + 12, 5, 3); // bồi âm quãng tám
+      blow(f, song[t], 5, 3); // tiếng vang
+      expect(f.pos).toBe(t);
+    }
+  });
+
+  it('chơi hết bài rồi chơi lại từ đầu thì quay về đầu bài', () => {
+    const f = new SongFollower(song);
+    for (const m of song) blow(f, m);
+    expect(f.pos).toBe(song.length - 1);
+    blow(f, song[0]); blow(f, song[1]);
+    expect(f.pos).toBe(1);
+    for (let t = 2; t < 5; t++) blow(f, song[t]);
+    expect(f.pos).toBe(4);
   });
 });

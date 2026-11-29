@@ -73,42 +73,70 @@ export class NoteSegmenter {
 
 /** nhìn trước tối đa bao nhiêu nốt (người chơi bỏ nốt) */
 export const LOOK_AHEAD = 6;
-/** lùi lại tối đa bao nhiêu nốt (người chơi chơi lại) */
-export const LOOK_BACK = 3;
-/** số nốt không khớp liên tiếp thì coi như lạc chỗ, dò lại cả bài */
+/** lùi lại tối đa bao nhiêu nốt (người chơi chơi lại); xa hơn là nhảy đoạn */
+export const LOOK_BACK = 4;
+/** số nốt liền không giải thích được thì báo đang lạc chỗ */
 export const LOST_AFTER = 3;
-/** số nốt nghe gần nhất dùng để dò lại chỗ đang chơi */
-const HISTORY = 5;
 
-/** 2 = đúng nốt, 1 = đúng tên nốt nhưng khác quãng tám (dò cao độ hay nhầm quãng tám), 0 = khác */
-function match(heard: number, want: number): number {
-  if (heard === want) return 2;
-  return (heard - want) % 12 === 0 ? 1 : 0;
+/*
+ * Chi phí (càng thấp càng hợp lý) của từng cách giải thích một nốt vừa nghe.
+ * Micro nghe nhạc cụ thật hay bắt nhầm (bồi âm, tiếng lướt giữa hai nốt, tiếng vang, hơi thở),
+ * nên một nốt lạ không được kéo cả trang đi: nhảy xa hay lùi lại phải có thêm nốt sau xác nhận.
+ */
+/** nốt lạ (thổi sai / tiếng nhiễu): đứng yên */
+const INS = 2;
+/** đi tới nốt kế nhưng cao độ sai */
+const MIS = 2.5;
+/** lệch quãng tám (dò cao độ hay nhầm quãng tám) */
+const OCT = 1.7;
+/** nghe lại đúng nốt đang chơi (tiếng vang, gảy / thổi lại): đứng yên */
+const REPEAT = 0.5;
+/** mỗi nốt bỏ qua: bỏ 1 nốt thì nhảy ngay, bỏ từ 2 nốt phải chờ nốt sau xác nhận */
+const SKIP = 1.4;
+/** lùi lại: luôn chờ nốt sau xác nhận */
+const BACK = 2.5;
+const BACK_EACH = 0.3;
+/** nhảy xa (sang đoạn khác, chơi lại từ đầu): cần khoảng 4 nốt liền khớp chỗ mới */
+const JUMP = 6.5;
+/** chơi hết bài rồi chơi lại từ đầu: nốt cuối nối với nốt đầu */
+const WRAP = 0.5;
+/** chặn trên: chỗ đã quá xa vời thì như nhau */
+const CAP = 12;
+
+/** chi phí khi nghe `heard` ở chỗ nốt `want` */
+function emit(heard: number, want: number): number {
+  if (heard === want) return 0;
+  return (heard - want) % 12 === 0 ? OCT : MIS;
 }
 
+/**
+ * Bám vị trí trong bài: giữ chi phí cho mọi chỗ có thể đang chơi (trạng thái s = nốt thứ s-1, s = 0 là chưa chơi),
+ * mỗi nốt nghe được cập nhật theo các bước đi tới / bỏ nốt / đứng yên / lùi / nhảy xa, rồi chọn chỗ rẻ nhất.
+ */
 export class SongFollower {
-  private _pos: number;
-  private _lost = false;
+  private cost: Float64Array;
+  private s: number;
   private misses = 0;
-  private history: number[] = [];
   private seg = new NoteSegmenter();
 
   /** `seq`: midi các nốt trong bài theo thứ tự; `start`: vị trí nốt vừa chơi (-1 = chưa chơi nốt nào) */
   constructor(private readonly seq: number[], start = -1) {
-    this._pos = Math.min(Math.max(-1, start), seq.length - 1);
+    this.cost = new Float64Array(seq.length + 1);
+    this.s = 0;
+    this.reset(start);
   }
 
   /** vị trí nốt đang chơi trong `seq` (-1 = chưa bắt đầu) */
-  get pos() { return this._pos; }
-  /** đang lạc chỗ: chờ thêm vài nốt để dò lại */
-  get lost() { return this._lost; }
+  get pos() { return this.s - 1; }
+  /** đang lạc chỗ: mấy nốt liền không khớp chỗ nào */
+  get lost() { return this.misses >= LOST_AFTER; }
 
   /** chạm vào một nốt: theo dõi lại từ đó (`pos` = nốt ngay trước nốt sẽ chơi) */
   reset(pos: number) {
-    this._pos = Math.min(Math.max(-1, pos), this.seq.length - 1);
-    this._lost = false;
+    this.s = Math.min(Math.max(-1, pos), this.seq.length - 1) + 1;
+    this.cost.fill(CAP);
+    this.cost[this.s] = 0;
     this.misses = 0;
-    this.history = [];
   }
 
   /** một lần đọc micro */
@@ -119,70 +147,37 @@ export class SongFollower {
 
   /** một nốt vừa vang lên (đã tách xong) */
   note(m: number) {
-    this.history.push(m);
-    if (this.history.length > HISTORY) this.history.shift();
-    if (!this._lost) {
-      const j = this.near(m);
-      if (j !== null) { this.found(j); return; }
-      if (++this.misses < LOST_AFTER) return;
-      this._lost = true;
-    }
-    const j = this.resync();
-    if (j !== null) this.found(j);
-  }
-
-  private found(j: number) {
-    this._pos = j;
-    this._lost = false;
-    this.misses = 0;
-  }
-
-  /** tìm nốt khớp quanh chỗ đang chơi: tới trước (bỏ nốt thì nhảy), không có thì lùi lại (chơi lại) */
-  private near(m: number): number | null {
-    let best: number | null = null;
-    let bestCost = Infinity;
-    const end = Math.min(this.seq.length - 1, this._pos + LOOK_AHEAD);
-    for (let j = this._pos + 1; j <= end; j++) {
-      const s = match(m, this.seq[j]);
-      if (!s) continue;
-      // mỗi nốt bỏ qua tốn 1, lệch quãng tám tốn 2: nốt kế lệch quãng tám vẫn hơn nhảy xa 3 nốt
-      const cost = j - this._pos - 1 + (s === 2 ? 0 : 2);
-      if (cost < bestCost) { best = j; bestCost = cost; }
-    }
-    if (best !== null) return best;
-    for (let j = this._pos; j >= Math.max(0, this._pos - LOOK_BACK); j--) {
-      if (this.seq[j] === m) return j;
-    }
-    return null;
-  }
-
-  /**
-   * dò cả bài tìm đoạn khớp với mấy nốt vừa nghe; chọn đoạn gần chỗ cũ nhất.
-   * Thử 5 nốt gần nhất (cho sai 1), không được thì bớt dần các nốt cũ (có thể là nốt sai trước lúc lạc), ít nhất 3 nốt khớp hết.
-   */
-  private resync(): number | null {
-    for (let k = Math.min(HISTORY, this.history.length); k >= 3; k--) {
-      const j = this.find(this.history.slice(-k), k >= HISTORY ? 1 : 0);
-      if (j !== null) return j;
-    }
-    return null;
-  }
-
-  private find(h: number[], allowed: number): number | null {
-    const k = h.length;
-    let best: number | null = null;
-    let bestDist = Infinity;
-    for (let e = k - 1; e < this.seq.length; e++) {
-      // nốt cuối phải khớp: đó là nốt đang vang
-      if (!match(h[k - 1], this.seq[e])) continue;
-      let bad = 0;
-      for (let i = 0; i < k - 1 && bad <= allowed; i++) {
-        if (!match(h[i], this.seq[e - k + 1 + i])) bad++;
+    const { seq } = this;
+    const n = seq.length;
+    const prev = this.cost;
+    const next = new Float64Array(n + 1);
+    for (let q = 0; q <= n; q++) {
+      // đứng yên: nghe lại nốt đang chơi, hoặc nốt lạ
+      let c = prev[q] + (q > 0 ? Math.min(INS, REPEAT + emit(m, seq[q - 1])) : INS);
+      if (q > 0) {
+        const e = emit(m, seq[q - 1]);
+        // đi tới nốt q (bỏ d nốt ở giữa)
+        for (let d = 0; d < LOOK_AHEAD && q - 1 - d >= 0; d++) c = Math.min(c, prev[q - 1 - d] + d * SKIP + e);
+        // lùi lại chơi lại nốt q
+        for (let p = q + 1; p <= Math.min(n, q + LOOK_BACK); p++) c = Math.min(c, prev[p] + BACK + BACK_EACH * (p - q - 1) + e);
+        // hết bài, chơi lại từ đầu (bỏ d nốt đầu)
+        if (q <= LOOK_AHEAD && n > LOOK_AHEAD) c = Math.min(c, prev[n] + WRAP + (q - 1) * SKIP + e);
+        // nhảy xa (chi phí thấp nhất trước đó luôn là 0)
+        c = Math.min(c, JUMP + e);
       }
-      if (bad > allowed) continue;
-      const dist = e >= this._pos ? e - this._pos : (this._pos - e) * 1.5;
-      if (dist < bestDist) { best = e; bestDist = dist; }
+      next[q] = c;
     }
-    return best;
+    let min = Infinity;
+    for (let q = 0; q <= n; q++) min = Math.min(min, next[q]);
+    // nốt này không khớp chỗ nào (chỉ giải thích được là nốt lạ) thì tính là một lần trượt
+    this.misses = min >= INS ? this.misses + 1 : 0;
+    // chọn chỗ rẻ nhất; ngang nhau thì giữ chỗ cũ, rồi tới chỗ gần nhất
+    let best = this.s;
+    for (let q = 0; q <= n; q++) {
+      next[q] = Math.min(CAP, next[q] - min);
+      if (next[q] < next[best] - 1e-9 || (Math.abs(next[q] - next[best]) <= 1e-9 && Math.abs(q - this.s) < Math.abs(best - this.s))) best = q;
+    }
+    this.cost = next;
+    this.s = best;
   }
 }
