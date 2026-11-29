@@ -88,6 +88,8 @@ interface LineProps {
 }
 
 const Line = memo(function Line({ events, si, li, index, active, selected, next, clickable, onNote, showNames, nameStyle, chordsAt, onChord, harpType, harpKey, fingerNums, manualFingers }: LineProps) {
+  // guitar / ukulele: ô nốt cao hơn để số phím ở dây trên cùng / dưới cùng nằm trọn trong ô
+  const fretStrings = harpType && isFretted(harpType) ? holeCount(harpType) : undefined;
   const nextLevel = new Map<number, number>();
   if (next) for (const part of next.split(',')) { const [fi, lv] = part.split(':'); nextLevel.set(Number(fi), Number(lv)); }
   return (
@@ -113,7 +115,7 @@ const Line = memo(function Line({ events, si, li, index, active, selected, next,
           >
             {fingerNums && <span className={`nt-fnum${manualFingers?.has(fi) ? ' manual' : ''}`} aria-label={fingerNums[fi] ? t('ngón {0}', fingerNums[fi]) : undefined}>{fingerNums[fi] ?? ' '}</span>}
             {showNames && <span className="nt-name">{ev.midi !== null ? midiToName(ev.midi, nameStyle, false) : ''}</span>}
-            <span className="nt-hole">{isRest ? '–' : <TokenText token={ev.token!} nameStyle={nameStyle} strings={harpType && isFretted(harpType) ? holeCount(harpType) : undefined} />}</span>
+            <span className={fretStrings ? `nt-hole fret s${fretStrings}` : 'nt-hole'}>{isRest ? '–' : <TokenText token={ev.token!} nameStyle={nameStyle} strings={fretStrings} />}</span>
             {harpType && !isRest && !isFretted(harpType) && (() => { const f = fingeringOf(ev.token, harpType, harpKey); return f ? <span className="nt-finger"><FingeringIcon fingers={f} size="s" /></span> : null; })()}
             <span className="nt-lyric">{ev.lyric ? ev.lyric + (ev.hyphen ? '-' : '') : ' '}</span>
           </button>
