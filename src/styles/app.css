@@ -1257,6 +1257,10 @@ input[type='range'] { accent-color: var(--accent); }
 .playerbar.collapsed { width: fit-content; margin-left: auto; padding: 6px; gap: 6px; border-radius: 999px; overflow: visible; }
 .playerbar.collapsed.with-above { width: auto; margin-left: 0; border-radius: var(--r-l); padding: 10px 12px; }
 .playerbar.collapsed .pb-main { flex-wrap: nowrap; gap: 6px; }
+/* nút Giai điệu ở hàng trên: thanh thu gọn thành ô bo tròn hai hàng, rộng như cũ */
+.playerbar.collapsed:has(.pb-quick) { border-radius: 28px; }
+.playerbar.collapsed .pb-quick { display: flex; justify-content: center; }
+.playerbar.collapsed .pb-quick .chip { width: 100%; justify-content: center; min-height: 32px; padding: 0 10px; white-space: nowrap; }
 .playerbar.collapsed.with-above .pb-main { justify-content: flex-end; }
 
 /* ===== Kalimba ===== */

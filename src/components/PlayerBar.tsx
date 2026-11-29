@@ -164,10 +164,15 @@ export function PlayerBar({ p, className, loopLabel, onToggleLoop, extra, above,
   const styleLabel = (v: BeatStyle) => STYLE_OPTIONS.find((s) => s.value === v)?.label ?? v;
   const prefs = useBeatPrefs();
   const eff = Math.round(opts.bpm * opts.tempoScale);
+  // tắt giai điệu: chỉ còn phần đệm, nốt vẫn sáng và tab vẫn cuộn theo để tập theo
+  const melodyOn = opts.melody && !opts.sing;
+  const toggleMelody = () => setOpts(opts.sing ? { sing: false, melody: true } : { melody: !opts.melody });
   const step = (d: number) => setOpts({ tempoScale: Math.min(1.6, Math.max(0.4, Math.round((opts.tempoScale + d) * 100) / 100)) });
   if (collapsed) {
     return (
       <div className={`playerbar collapsed${above ? ' with-above' : ''}${className ? ` ${className}` : ''}`} role="region" aria-label={t('Điều khiển phát (thu gọn)')}>
+        {/* nút Giai điệu nằm trên nút phát: thanh cao thêm chứ không rộng ra (không đè thanh Tự cuộn / Theo dõi bên trái) */}
+        {!above && <div className="pb-quick"><Toggle on={melodyOn} onClick={toggleMelody}><Icon name="music" size={15} /> {t('Giai điệu')}</Toggle></div>}
         <div className="pb-main">
           <button type="button" className="pb-play" onClick={p.toggle} aria-label={p.playing ? t('Dừng') : t('Phát')}>
             <Icon name={p.playing ? 'stop' : 'play'} size={26} />
@@ -228,7 +233,7 @@ export function PlayerBar({ p, className, loopLabel, onToggleLoop, extra, above,
         onSet={(scale) => setOpts({ tempoScale: scale })} />}
       {!above && <div className="pb-chips">
         <Toggle on={!!opts.sing} onClick={() => setOpts({ sing: !opts.sing })}>{t('🎤 Đệm hát')}</Toggle>
-        <Toggle on={opts.melody && !opts.sing} onClick={() => setOpts(opts.sing ? { sing: false, melody: true } : { melody: !opts.melody })}>{t('Giai điệu')}</Toggle>
+        <Toggle on={melodyOn} onClick={toggleMelody}>{t('Giai điệu')}</Toggle>
         {!opts.sing && <Toggle on={opts.beat} onClick={() => setOpts({ beat: !opts.beat })}>Beat</Toggle>}
         <Toggle on={opts.click} onClick={() => setOpts({ click: !opts.click })}>{t('Tiếng đếm')}</Toggle>
         <Toggle on={opts.countIn} onClick={() => setOpts({ countIn: !opts.countIn })}>{t('Đếm vào')}</Toggle>
