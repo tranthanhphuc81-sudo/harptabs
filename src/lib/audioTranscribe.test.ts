@@ -111,3 +111,92 @@ describe('bản thu → tab', () => {
     }
   });
 });
+
+/**
+ * Tiếng huýt sáo giả lập: gần như sin thuần (hoạ âm 2 rất nhỏ), cao hơn giai điệu `up` nửa cung, có hơi gió (ồn
+ * trắng nhỏ), cao độ trôi nhẹ. Trộn thêm tạp âm: tiếng người nói (150 Hz nhiều hoạ âm), máy chạy (ồn nâu to),
+ * và vài tiếng "cạch" ngắn (chén đũa) rơi vào giữa nốt và chỗ nghỉ.
+ */
+function whistle(notes: [number, number][], bpm: number, sr: number, seed = 1, up = 24, noisy = true) {
+  let rnd = seed;
+  const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  const spb = 60 / bpm;
+  const total = notes.reduce((t, [, b]) => t + b * spb * 1.1, 0.5) + 1;
+  const out = new Float32Array(Math.ceil(total * sr));
+  let t = 0.4;
+  for (const [midi, beats] of notes) {
+    const len = beats * spb * (0.95 + 0.1 * rand());
+    const f0 = 440 * 2 ** ((midi + up - 69) / 12) * (1 + 0.006 * (rand() - 0.5));
+    const n0 = Math.floor(t * sr), n1 = Math.floor((t + len * 0.85) * sr);
+    let ph = 0;
+    for (let i = n0; i < n1 && i < out.length; i++) {
+      const tt = (i - n0) / sr, rel = (n1 - i) / sr;
+      const env = Math.min(1, tt / 0.02) * Math.min(1, rel / 0.03);
+      ph += (2 * Math.PI * f0 * (1 + 0.003 * Math.sin(2 * Math.PI * 4 * tt))) / sr;
+      out[i] += 0.25 * env * (Math.sin(ph) + 0.03 * Math.sin(2 * ph) + 0.04 * (rand() - 0.5));
+    }
+    t += len;
+  }
+  if (noisy) {
+    let brown = 0, vph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const tt = i / sr;
+      brown = 0.995 * brown + (rand() - 0.5) * 0.02;
+      // "người nói" bật tắt theo âm tiết, cao độ lên xuống quanh 150 Hz
+      const f = 150 * (1 + 0.15 * Math.sin(2 * Math.PI * 0.7 * tt));
+      vph += (2 * Math.PI * f) / sr;
+      const syll = Math.max(0, Math.sin(2 * Math.PI * 3.1 * tt));
+      let voice = 0;
+      for (let h = 1; h <= 8; h++) voice += Math.sin(h * vph) / h;
+      out[i] += brown * 0.6 + 0.06 * syll * voice + (rand() - 0.5) * 0.01;
+    }
+    for (let k = 0; k < Math.floor(total * 1.5); k++) {
+      const n0 = Math.floor(rand() * (out.length - sr * 0.03)), fc = 3000 + 4000 * rand();
+      for (let i = 0; i < sr * 0.012; i++) out[n0 + i] += 0.3 * Math.exp(-i / (sr * 0.003)) * Math.sin((2 * Math.PI * fc * i) / sr) * (0.5 + rand());
+    }
+  }
+  return out;
+}
+
+describe('bản thu huýt sáo → tab', () => {
+  it('dò đủ nốt, đúng cao độ, hạ về đúng quãng tám (Ode to Joy huýt cao hai quãng tám, có tạp âm)', () => {
+    for (const sr of [22050, 44100, 48000]) {
+      const notes = detectNotes(whistle(ODE, 96, sr), sr, 'whistle');
+      expect(notes.map((n) => n.midi), `sr ${sr}`).toEqual(ODE.map(([m]) => m));
+    }
+  });
+
+  it('huýt cao một quãng tám, giai điệu nhảy quãng rộng (Happy Birthday)', () => {
+    const notes = detectNotes(whistle(BIRTHDAY, 110, 44100, 4, 12), 44100, 'whistle');
+    expect(notes.map((n) => n.midi)).toEqual(BIRTHDAY.map(([m]) => m));
+    const t = estimateTempo(notes);
+    expect(Math.abs(t.bpm - 110) / 110).toBeLessThan(0.06);
+  });
+
+  it('cùng bản thu có tạp âm: chế độ huýt sáo đúng hết, chế độ hát / thổi lẫn nốt rác', () => {
+    const rec = whistle(ODE, 96, 44100, 2);
+    const w = detectNotes(rec, 44100, 'whistle');
+    expect(w.map((n) => n.midi)).toEqual(ODE.map(([m]) => m));
+    const solo = detectNotes(rec, 44100, 'solo');
+    // dò theo tầm giọng hát: nhảy quãng tám lung tung, thừa nhiều nốt
+    expect(solo.length).toBeGreaterThan(ODE.length * 1.3);
+  });
+
+  it('chỉ có tạp âm (nói chuyện, máy chạy, tiếng cạch) → không ra nốt nào', () => {
+    const sr = 44100;
+    const noise = whistle([[60, 16]], 60, sr, 9, 24, true);
+    // xoá phần huýt sáo: tạo lại không có nốt bằng cách trừ bản sạch
+    const clean = whistle([[60, 16]], 60, sr, 9, 24, false);
+    for (let i = 0; i < noise.length; i++) noise[i] -= clean[i];
+    expect(detectNotes(noise, sr, 'whistle')).toEqual([]);
+  });
+
+  it('ra tab chơi được', () => {
+    const notes = detectNotes(whistle(ODE, 90, 44100, 7), 44100, 'whistle');
+    const t = estimateTempo(notes);
+    const tr = audioToTranscription(notes, { ...t, barBeats: 4, grid: 0.5, title: 'Thử', timeSig: '4/4' });
+    expect(tr.songKey).toBe('C');
+    const c = aiToTab(tr, 'auto', true, 'diatonic');
+    expect(c.fit.stats.unplayable).toBe(0);
+  });
+});

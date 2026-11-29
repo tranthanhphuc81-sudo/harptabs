@@ -86,7 +86,9 @@ export default function AudioImport({ initialFile }: { initialFile?: File }) {
       const r = await detect(samples, sampleRate, kind);
       if (r.notes.length < 4) throw new Error(kind === 'mix'
         ? tx('Không tách được giọng hát — thử bài có giọng hát rõ, hoặc tự hát / ngân nga lại giai điệu rồi thu.')
-        : tx('Không nghe ra giai điệu — thu gần micro hơn, nơi yên tĩnh, hát / thổi từng nốt rõ ràng.'));
+        : kind === 'whistle'
+          ? tx('Không nghe ra tiếng huýt sáo — huýt to, rõ hơn và gần micro hơn.')
+          : tx('Không nghe ra giai điệu — thu gần micro hơn, nơi yên tĩnh, hát / thổi từng nốt rõ ràng.'));
       setNotes(r.notes);
       setGuess(r.tempo);
       setBpm(r.tempo.bpm);
@@ -178,11 +180,16 @@ export default function AudioImport({ initialFile }: { initialFile?: File }) {
     <div className="ai-form">
       <div className="segmented" role="group" aria-label={tx('Loại bản thu')}>
         <button type="button" className={kind === 'solo' ? 'on' : ''} aria-pressed={kind === 'solo'} disabled={busy || status === 'recording'} onClick={() => setKind('solo')}>{tx('Tôi tự hát / thổi')}</button>
+        <button type="button" className={kind === 'whistle' ? 'on' : ''} aria-pressed={kind === 'whistle'} disabled={busy || status === 'recording'} onClick={() => setKind('whistle')}>{tx('Huýt sáo')}</button>
         <button type="button" className={kind === 'mix' ? 'on' : ''} aria-pressed={kind === 'mix'} disabled={busy || status === 'recording'} onClick={() => setKind('mix')}>{tx('Bài hát gốc (MP3)')}</button>
       </div>
       {kind === 'solo' ? (
         <p className="muted small">
           {tx('Hát, ngân nga hoặc {0} {1}', BRAND.verb, BRAND.noun)} <strong>{tx('giai điệu')}</strong> {tx('(một giọng, không nhạc đệm) — thu ngay hoặc chọn file ghi âm có sẵn. Hát đều nhịp, mỗi nốt rõ ràng, nơi yên tĩnh thì tab đúng nhất.')}
+        </p>
+      ) : kind === 'whistle' ? (
+        <p className="muted small">
+          <strong>{tx('Huýt sáo giai điệu')}</strong> {tx('— máy chỉ nghe tiếng huýt sáo, bỏ qua tiếng nói chuyện, quạt, xe cộ nên dùng được cả nơi hơi ồn. Huýt rõ từng nốt, tách nốt bằng cách ngắt hơi; huýt cao hay thấp đều được, máy tự đưa về đúng tầm.')}
         </p>
       ) : (
         <p className="muted small">
