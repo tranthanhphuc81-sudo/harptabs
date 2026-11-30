@@ -2,8 +2,9 @@
 
 > **Dự án**: HarpTabs / Sổ Tab — Sổ tab và ứng dụng luyện tập nhạc cụ chạy Offline-first PWA  
 > **Tác giả**: Trần Thanh Phúc (0913.65.65.39)  
-> **Thời điểm bàn giao**: 19/11/2026  
-> **Trạng thái kiểm thử**: 86/86 test suites passed (912 tests), TypeScript check 0 lỗi.
+> **Thời điểm bàn giao**: 30/11/2026 (lần trước: 19/11/2026)  
+> **Trạng thái kiểm thử**: 91/91 test suites passed (946 tests), TypeScript check 0 lỗi.  
+> **Commit mới nhất lúc bàn giao**: `df8d588` trên `main` — đã deploy lên harptabs.pages.dev.
 
 ---
 
@@ -144,43 +145,38 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 
 ---
 
-## 6. CHI TIẾT TÍNH NĂNG VỪA BỔ SUNG TRONG PHIÊN NÀY
+## 6. THAY ĐỔI TỪ LẦN BÀN GIAO TRƯỚC (19/11 → 30/11/2026)
 
-Theo yêu cầu số 3 từ phiên làm việc trước:
-### 1. Bổ sung 5 bài học chuyên sâu trong `src/data/lessons.ts`:
-- **`vi-tri-2-cross-harp` ("Vị trí 2: Cross harp & Blues")**:
-  - Hướng dẫn bản chất Cross harp: kèn C chơi giọng Sol (G) — nâng cao một quãng 5.
-  - Nốt chủ âm: hút lỗ 2 (`-2`) hoặc thổi lỗ 6 (`6`). Hợp âm hút 1–4 là Sol trưởng (G).
-  - Thang âm Blues Sol đầy đủ: `-2`, `-3'` (nốt blue bậc 3), `4`, `-4'` (nốt blue bậc 5 giáng), `-4`, `-5`, `6`.
-  - Có bài tập Tab mẫu tương tác kèm mini-player phát điệu shuffle trực tiếp trong bài học.
-- **`vi-tri-3-slant-harp` ("Vị trí 3: Giai điệu thứ (Slant harp)")**:
-  - Hướng dẫn bản chất Slant harp: kèn C chơi giọng Rê thứ (`Dm`) / Rê Dorian.
-  - Nốt chủ âm: hút lỗ 4 (`-4`) ở quãng trung, hút lỗ 8 (`-8`) ở quãng cao, hút lỗ 1 (`-1`) ở quãng trầm.
-  - Ưu thế độc đáo: quãng giữa (lỗ 4 đến 8) chứa đầy đủ thang âm Dorian tự nhiên (`-4 5 -5 6 -6 -7 7 -8`) mà **không cần bend**, cực kỳ êm ái cho nhạc ballad, dân ca Ireland/Celtic, nhạc phim trữ tình.
-  - Kỹ thuật nâng cao: bend lỗ 4 (`-4'`) lấy nốt Đô# dẫn về Rê và bend lỗ 6 (`-6'`) cho Minor Blues.
-- **`blues-turnaround` ("Turnaround và câu kết blues")**:
-  - Hướng dẫn turnaround ô 11–12 (I → V), turnaround có bend từ lỗ 6 hạ về `-1`, và câu kết bài dứt khoát trên `-2:4`.
-- **`chuyen-vi-tri-1-2` ("Chuyển giữa vị trí 1 và 2")**:
-  - Kỹ thuật kết hợp vị trí 1 (hát giai điệu) và vị trí 2 (solo ngẫu hứng) trong cùng một bài, sử dụng nốt Sol làm cầu nối chung.
-- **`minor-pentatonic-vi-tri-3` ("Thang âm thứ ngũ cung ở vị trí 3")**:
-  - 5 nốt an toàn của Rê thứ ngũ cung (`-4`, `-5`, `6`, `-6`, `7`) và nốt blue `-4'` tạo lực kéo về `-4`.
+### 6.1. Song ngữ Việt / Anh (20/11) — xong toàn bộ
+- Giao diện (`4649bd0`), nội dung bài học / lick / bài mẫu (`5358de2`, sửa lỗi máy mới mở bằng English `0a472e6`).
+- Mô tả Google Play + ảnh chụp tiếng Anh cho 7 app (`store/<app>/listing.en.md`, `feature-en.png`, `screenshots-en/`), trang giới thiệu `landing/index.html` song ngữ (`7d94f2a`).
+- Nút VI | EN ở góc trên phải mọi trang (`2e51257`); link "Mở app" từ landing không còn ép ngôn ngữ (`af74c0b`).
+- Thông báo "Có bản mới – Cập nhật" nổi ở đầu màn hình (`4e72f3b`).
 
-### 2. Bổ sung 6 bài mẫu (Sample Songs) chuẩn mực trong `src/data/samples3.ts`:
-- **Vị trí 2 (Cross harp - kèn C chơi giọng Sol)**:
-  - `careless-love`: Blues/Folk kinh điển, shuffle 84 bpm, nốt bend `-3'`.
-  - `when-the-saints`: Bản hành khúc tâm linh nổi tiếng, march 110 bpm, 48 phách chuẩn.
-  - `swing-low`: Giai điệu tâm linh da diết, slow-rock 76 bpm, nốt chủ `-2` và bend `-3'`.
-- **Vị trí 3 (Slant harp - kèn C chơi giọng Rê thứ Dm)**:
-  - `drunken-sailor`: Dân ca thủy thủ sôi động, train style 110 bpm, không cần bend.
-  - `wayfaring-stranger`: Ballad tâm linh trầm buồn, 72 bpm, nốt blue `-4'`.
-  - `god-rest-ye`: Ca khúc Giáng sinh truyền thống Anh, march 100 bpm, thang âm tự nhiên.
+### 6.2. Chế độ Theo dõi / Follow mode (28–29/11)
+- Trang bài hát: cứ chơi tự do, app nghe micro đoán đang ở nốt nào và tự cuộn tới đó (`748f48a`). Nút "Theo dõi" nằm ở hàng tuỳ chọn cạnh "Tự cuộn" (`1d1b718`).
+- Chống nhảy nốt khi nghe nhạc cụ thật: cân nhắc cả chuỗi nốt vừa nghe; tiếng lạ thì đứng yên, bỏ một nốt nhảy ngay, sang đoạn khác cần ~4 nốt khớp, chơi lại từ đầu thì về đầu bài sau 2 nốt (`b6b0e17`). Test: `src/pages/SongView.follow.test.tsx`.
+- Mô tả Play, landing và ảnh Play của 7 app đã giới thiệu Theo dõi (`2664d77`, `25de8d9`, `f0e2c6e`).
 
-### 3. Bổ sung 10 câu lick blues mới trong `src/data/licks.ts`:
-- Nhảy quãng tám (`octave-nhay`), Wah-wah tay phải (`wah-wah`), Shake lỗ 4–5 (`shake-45`), Câu hỏi trầm (`cau-hoi-tram`), Riff ngắt nhịp (`riff-ngat`), Hỏi đáp đơn giản (`doi-chieu`), Riff đầy trên IV (`iv-day`), V trượt xuống (`v-truot-xuong`), Turnaround lắc (`turn-lac`), Turnaround dứt khoát (`turn-dut`).
+### 6.3. Nhập bài và trang bài hát (29–30/11)
+- Nhập bài → Bản thu có chế độ **Huýt sáo**: lọc âm trầm, chỉ nghe vùng tiếng huýt, hạ quãng tám tự động (`82c3af3`).
+- Nút "Giai điệu" hiện cả khi thanh phát thu gọn (hàng nhỏ trên nút Phát); tắt thì chỉ còn đệm, nốt vẫn sáng và tab vẫn cuộn (`410d152`).
+- Số phím guitar / ukulele không còn bị che trong ô nốt (`50fdbe8`).
+- GitHub Actions nâng lên bản chạy Node.js 24 (`7d4e7df`); Node build app vẫn là 22.
 
-### 4. Đảm bảo kiểm thử:
-- Đã chạy qua `samples.test.ts` (172 tests), `licks.test.ts` (31 tests), `accompPlan.test.ts` (7 tests).
-- Toàn bộ 86 test suites với **912 bài test** trong `npm test` đều vượt qua xuất sắc 100%.
+### 6.4. Rà soát UI/UX trên điện thoại (30/11)
+- Thanh điều hướng sáng đúng mục ở trang con: trang bài / sửa bài / bài chia sẻ → **Bài hát**; `/jam`, `/tap-*`, `/nghe-dap`, `/nhat-ky`, `/learn/*` → **Học** (hàm `navSection()` trong `src/App.tsx`) (`e1dd2d5`).
+- Danh sách bài: bài kèn chromatic không còn thụt chữ lệch cột; nút "Chọn" trên điện thoại giữ chữ (class `.keep-label`); "Xong" có bản tiếng Anh.
+- Thêm/Sửa bài: "Beat mẫu" chiếm cả hàng (trước bị bóp còn mũi tên), "Độ khó" cạnh "Phách lấy đà", thêm nút **Lưu bài ở cuối trang** (`.edit-foot`).
+- Trang tải chậm (lazy chunk) hiện vòng xoay sau 0,3 giây thay vì trang trắng (`PageLoading` trong `App.tsx`).
+- Tự cuộn: nút chạy là nút có chữ **"Cuộn" / "Dừng"** kèm biểu tượng `scrollDown` / `pause` (`src/components/Icon.tsx`), không còn là nút ▶ cam giống nút phát nhạc (`8aed156`).
+- Thanh Tự cuộn **đối xứng** với thanh phát thu gọn: cùng kiểu kính mờ, cùng cao (106px), cùng mép trên / dưới, lề trái = lề phải; hàng trên `− tốc độ +` ↔ "Giai điệu", hàng dưới "Cuộn" ↔ ▶. Trên máy tính thanh Tự cuộn và thanh Theo dõi bắt đầu từ mép trái nội dung, không còn đè thanh điều hướng bên (`df8d588`).
+- Đã rà và thấy ổn, không sửa: Nhập bài (4 tab), Học + trang bài học, Dò nốt, Cài đặt, trang bài hát (phần tab).
+
+### 6.5. Việc còn có thể làm tiếp (chưa làm)
+- Vòng xoay tải trang chưa thấy tận mắt (máy dev tải quá nhanh) — thử bằng DevTools → Network → Slow 3G.
+- Ảnh Google Play / landing chụp trước đợt 30/11 nên chưa có thanh Tự cuộn kiểu mới; chụp lại nếu muốn ảnh khớp app.
+- Đợt rà UI/UX mới nên kiểm cả 6 app còn lại (guitar, kalimba, sáo, pianica, tranh, organ) — đợt 30/11 chỉ rà app Harmonica.
 
 ---
 
@@ -202,4 +198,11 @@ Theo yêu cầu số 3 từ phiên làm việc trước:
 - **Nguyên tắc đóng góp code**:
   - Không phá vỡ tương thích của 7 app: khi sửa các component dùng chung (`TabView`, `SongView`, `SongNotes`...), luôn chạy lại smoke test (`src/test/app-*.test.tsx`).
   - Bài mẫu thêm mới phải tuân thủ nghiêm ngặt quy tắc phách nhịp trong `samples.test.ts` (tổng số phách phải khớp với số đo ô nhịp và nhịp lấy đà).
-  - **Song ngữ Việt / Anh** (`src/lib/i18n.ts`, từ điển `src/lib/i18n.en.ts`): mọi chữ hiển thị viết tiếng Việt trong `t('...')`; câu tiếng Việt chính là khoá tra từ điển. Tham số theo vị trí: `t('Đã xoá {0} bài', n)`; trong bản dịch có thể dùng `{0|song|songs}` cho số ít / số nhiều. Thêm chữ mới thì bọc `t()` **và** thêm dòng vào `i18n.en.ts` (thiếu thì bản English hiện nguyên tiếng Việt). Ngôn ngữ chọn lúc mở app (đã chọn trong Cài đặt → theo máy: có tiếng Việt hoặc múi giờ Việt Nam thì tiếng Việt, còn lại English); đổi ngôn ngữ thì tải lại trang. Khi chạy test luôn là tiếng Việt. Không so sánh với chữ đã dịch (ví dụ `BRAND.verb === 'thổi'`) — dùng cờ như `IS_BLOWN_APP`. Nội dung dài (bài học, lick, tên / tác giả / ghi chú bài mẫu, tên đoạn trong tab) dịch riêng bằng `tl()` (`src/lib/i18nData.ts`), từ điển khoá bằng mã băm câu tiếng Việt ở `src/data/en/dataEn.ts`; bài mẫu đã lưu trong máy được dịch lúc đọc ra (hook `reading` của Dexie trong `db.ts`), câu người dùng đã sửa thì giữ nguyên. Sửa / thêm nội dung bài học thì chạy `node scripts/i18n-data.mjs missing` để xem câu chưa dịch, rồi `node scripts/i18n-data.mjs build <file.json>` (JSON `[{ "vi": "...", "en": "..." }]`). Trang Google Play (`store/`) và landing **chưa dịch**.
+  - **Song ngữ Việt / Anh** (`src/lib/i18n.ts`, từ điển `src/lib/i18n.en.ts`): mọi chữ hiển thị viết tiếng Việt trong `t('...')`; câu tiếng Việt chính là khoá tra từ điển. Tham số theo vị trí: `t('Đã xoá {0} bài', n)`; trong bản dịch có thể dùng `{0|song|songs}` cho số ít / số nhiều. Thêm chữ mới thì bọc `t()` **và** thêm dòng vào `i18n.en.ts` (thiếu thì bản English hiện nguyên tiếng Việt). Ngôn ngữ chọn lúc mở app (đã chọn trong Cài đặt → theo máy: có tiếng Việt hoặc múi giờ Việt Nam thì tiếng Việt, còn lại English); đổi ngôn ngữ thì tải lại trang. Khi chạy test luôn là tiếng Việt. Không so sánh với chữ đã dịch (ví dụ `BRAND.verb === 'thổi'`) — dùng cờ như `IS_BLOWN_APP`. Nội dung dài (bài học, lick, tên / tác giả / ghi chú bài mẫu, tên đoạn trong tab) dịch riêng bằng `tl()` (`src/lib/i18nData.ts`), từ điển khoá bằng mã băm câu tiếng Việt ở `src/data/en/dataEn.ts`; bài mẫu đã lưu trong máy được dịch lúc đọc ra (hook `reading` của Dexie trong `db.ts`), câu người dùng đã sửa thì giữ nguyên. Sửa / thêm nội dung bài học thì chạy `node scripts/i18n-data.mjs missing` để xem câu chưa dịch, rồi `node scripts/i18n-data.mjs build <file.json>` (JSON `[{ "vi": "...", "en": "..." }]`). Trang Google Play (`store/<app>/listing.en.md`, ảnh `screenshots-en/`) và landing (`landing/index.html`) **đã song ngữ**. Kiểm bản English bằng hồ sơ trình duyệt mới (`localStorage['sotab-lang']='en'`), vì lỗi lần đầu mở app không lộ ra trên máy đã có dữ liệu.
+- **Quy ước giao diện** (`src/styles/app.css`, một file CSS chung):
+  - Kiểm mọi thay đổi ở khổ điện thoại **375px và 360px**, giao diện sáng + tối, và khổ máy tính ≥ 900px (thanh điều hướng thành thanh bên rộng 200px).
+  - Thanh nổi ở đáy trang bài (thanh phát `.playerbar`, `.autoscroll-bar`, `.follow-bar`): cùng mép dưới `calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px)` (máy tính: `16px`), lề 16px, kiểu kính mờ `var(--glass)`. Thêm thanh nổi mới thì theo đúng quy ước này để không lệch.
+  - Nút ▶ tròn màu cam (`.pb-play`) chỉ dùng cho **phát nhạc**; hành động khác dùng nút có chữ.
+  - Thêm trang con mới thì thêm đường dẫn vào `navSection()` (`src/App.tsx`) để thanh điều hướng sáng đúng mục.
+- **Deploy**: push lên `main` là tự deploy (GitHub Actions): Cloudflare Pages → harptabs.pages.dev (và 6 app còn lại), Worker AI, APK Android → GitHub Releases. Kiểm deploy xong bằng cách tìm một class / chuỗi mới trong file `assets/index-*.css` hoặc `index-*.js` của trang đang chạy. Repo phải để **public** (nút "Tải APK" ở landing đọc GitHub Releases không cần đăng nhập). Khoá ký APK nằm **ngoài repo** — không commit.
+- **Dev server nhiều app**: cấu hình sẵn trong `.claude/launch.json` (`harptabs-dev` cổng 5173, `recorder-dev` 5174 … `organ-dev` 5179, `landing-dev` 5181).
