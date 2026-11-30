@@ -278,10 +278,16 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
             <span className="field-label">{tx('Phách lấy đà')}</span>
             <input type="number" min={0} max={8} step={0.5} value={s.pickupBeats} onChange={(e) => set('pickupBeats', Math.max(0, Number(e.target.value) || 0))} />
           </label>
-          <div className="field">
+          <label className="field">
+            <span className="field-label">{tx('Độ khó')}</span>
+            <select value={s.difficulty} onChange={(e) => set('difficulty', Number(e.target.value) as 1 | 2 | 3)}>
+              <option value={1}>{tx('Dễ')}</option><option value={2}>{tx('Vừa')}</option><option value={3}>{tx('Khó')}</option>
+            </select>
+          </label>
+          <div className="field wide">
             <label className="field-label" htmlFor="song-style">{tx('Beat mẫu')}</label>
             <div className="row gap">
-              <select id="song-style" value={s.style} onChange={(e) => set('style', e.target.value as BeatStyle)}>
+              <select id="song-style" className="grow" value={s.style} onChange={(e) => set('style', e.target.value as BeatStyle)}>
                 {STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
               <button type="button" className="btn btn-ghost" title={tx('Chọn kiểu nhịp hợp với bài')} onClick={() => {
@@ -291,12 +297,6 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
               }}>{tx('✨ Tự chọn')}</button>
             </div>
           </div>
-          <label className="field">
-            <span className="field-label">{tx('Độ khó')}</span>
-            <select value={s.difficulty} onChange={(e) => set('difficulty', Number(e.target.value) as 1 | 2 | 3)}>
-              <option value={1}>{tx('Dễ')}</option><option value={2}>{tx('Vừa')}</option><option value={3}>{tx('Khó')}</option>
-            </select>
-          </label>
           <label className="field wide">
             <span className="field-label">{tx('Thẻ (cách nhau bởi dấu phẩy)')}</span>
             <input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder={tx('trữ tình, bolero')} />
@@ -413,6 +413,10 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
           </div>
           <TabView parsed={parsed} flat={flat} active={preview.active} showNames={settings.showNoteNames} nameStyle={settings.noteNames} size="s" harpType={harpType} harpKey={s.harpKey} />
         </div>
+      </div>
+      {/* gõ tab xong ở cuối trang: lưu luôn, khỏi cuộn ngược lên đầu */}
+      <div className="edit-foot">
+        <button type="button" className="btn btn-primary" onClick={save}><Icon name="check" size={18} /> {tx('Lưu bài')}</button>
       </div>
     </div>
   );

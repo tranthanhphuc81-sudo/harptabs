@@ -2,7 +2,7 @@ import { useAppState } from './state';
 import { useWakeLock } from './components/useWakeLock';
 import { BRAND, ICON_DIR, IS_GUITAR_APP, IS_KALIMBA_APP, IS_ORGAN_APP, IS_TRANH_APP } from './appConfig';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppStateProvider, useOnline } from './state';
 import { ensureSeeded } from './lib/db';
 import { Icon } from './components/Icon';
@@ -30,12 +30,31 @@ const SettingsPage = lazy(() => import('./pages/Settings'));
 const SharedSong = lazy(() => import('./pages/SharedSong'));
 
 const NAV = [
-  { to: '/', icon: 'library', label: t('Bài hát'), end: true },
+  { to: '/', icon: 'library', label: t('Bài hát') },
   { to: '/ai', icon: 'scan', label: t('Nhập bài') },
   { to: '/learn', icon: 'learn', label: t('Học') },
   { to: '/tuner', icon: 'mic', label: t('Dò nốt') },
   { to: '/settings', icon: 'settings', label: t('Cài đặt') },
 ];
+
+// trang con sáng đúng mục ở thanh điều hướng: trang bài / sửa bài / bài chia sẻ → Bài hát, các trang tập → Học
+const LEARN_PAGES = ['/learn', '/jam', '/tap-', '/nghe-dap', '/nhat-ky'];
+function navSection(pathname: string): string {
+  if (pathname.startsWith('/ai')) return '/ai';
+  if (pathname.startsWith('/tuner')) return '/tuner';
+  if (pathname.startsWith('/settings')) return '/settings';
+  if (LEARN_PAGES.some((p) => pathname.startsWith(p))) return '/learn';
+  return '/';
+}
+
+// trang tải chậm (máy yếu, lần đầu mở): hiện vòng xoay sau một nhịp, tránh nháy khi tải nhanh
+function PageLoading() {
+  return (
+    <div className="page page-loading" aria-busy="true">
+      <span className="spinner" role="status" aria-label={t('Đang tải…')} />
+    </div>
+  );
+}
 
 function Shell() {
   const online = useOnline();
@@ -64,10 +83,10 @@ function Shell() {
           <span className="brand-name">{BRAND.line1}<br />{BRAND.line2}</span>
         </div>
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className="nav-item">
+          <Link key={n.to} to={n.to} className={`nav-item${navSection(pathname) === n.to ? ' active' : ''}`} aria-current={navSection(pathname) === n.to ? 'page' : undefined}>
             <Icon name={n.icon} size={22} />
             <span>{n.label}</span>
-          </NavLink>
+          </Link>
         ))}
         <div className="nav-theme"><ThemeToggle /></div>
       </nav>
@@ -77,7 +96,7 @@ function Shell() {
         {err && <div className="alert error">{t('Không mở được kho dữ liệu trên máy: {0}. Hãy tắt chế độ ẩn danh hoặc cho phép lưu trữ.', err)}</div>}
         {ready && (
           <ErrorBoundary key={pathname}>
-          <Suspense fallback={<div className="page" aria-busy="true" />}>
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/" element={<Library />} />
             <Route path="/new" element={<SongEdit />} />

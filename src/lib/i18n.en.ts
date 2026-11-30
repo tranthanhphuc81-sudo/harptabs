@@ -1261,6 +1261,7 @@ export const EN: Record<string, string> = {
   "{0} / {1} bài khớp bộ lọc": "{0} / {1} songs match the filter",
   "{0} bài trong máy": "{0} songs on this device",
   "Chọn": "Select",
+  "Xong": "Done",
   "Nhập file sao lưu (.json)": "Import backup file (.json)",
   "Nhập file": "Import file",
   "Thêm bài": "Add song",

@@ -42,7 +42,7 @@ describe('Sửa bài — tự lưu nháp', () => {
     const r = open();
     fireEvent.change(await screen.findByDisplayValue('Bài gốc'), { target: { value: 'Bản mới' } });
     await waitFor(async () => expect(await loadDraft('x')).not.toBeNull());
-    act(() => screen.getByText('Lưu bài').click());
+    act(() => screen.getAllByText('Lưu bài').at(-1)!.click());
     await screen.findByText('đã rời');
     expect((await db.songs.get('x'))!.title).toBe('Bản mới');
     expect(await loadDraft('x')).toBeNull();

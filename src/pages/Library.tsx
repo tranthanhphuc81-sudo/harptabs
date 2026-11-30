@@ -147,8 +147,8 @@ export default function Library() {
         <div className="head-actions">
           <ThemeToggle className="btn btn-ghost theme-btn" />
           {!!songs?.length && (
-            <button type="button" className={`btn btn-ghost${selecting ? ' on' : ''}`} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
-              <Icon name="check" size={18} /> <span className="btn-label">{selecting ? 'Xong' : tx('Chọn')}</span>
+            <button type="button" className={`btn btn-ghost keep-label${selecting ? ' on' : ''}`} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+              <Icon name="check" size={18} /> <span className="btn-label">{selecting ? tx('Xong') : tx('Chọn')}</span>
             </button>
           )}
           <button type="button" className="btn btn-ghost" title={tx('Nhập file sao lưu (.json)')} onClick={() => fileRef.current?.click()}>
