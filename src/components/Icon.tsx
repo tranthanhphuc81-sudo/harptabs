@@ -29,10 +29,13 @@ const PATHS: Record<string, string> = {
   wave: 'M2 12h2l2-6 3 12 3-14 3 16 3-10 2 2h2',
   more: 'M5 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM19 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  // dòng chữ trôi xuống: nút Tự cuộn (khác hẳn nút ▶ phát nhạc)
+  scrollDown: 'M3.5 6h9M3.5 11h9M3.5 16h5.5M18 4.5v14M14.5 15l3.5 3.5 3.5-3.5',
+  pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
 };
 
 export function Icon({ name, size = 22, filled = false, label }: { name: keyof typeof PATHS | string; size?: number; filled?: boolean; label?: string }) {
-  const solid = filled || name === 'play' || name === 'stop';
+  const solid = filled || name === 'play' || name === 'stop' || name === 'pause';
   return (
     <svg
       width={size}
