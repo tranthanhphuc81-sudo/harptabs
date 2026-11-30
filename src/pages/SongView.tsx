@@ -717,14 +717,17 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
 
       {autoShown && (
         <div className="autoscroll-bar no-print" role="group" aria-label={tx('Tự cuộn')}>
+          {/* xếp giống thanh phát bên phải: hàng trên nút nhỏ (tốc độ ↔ Giai điệu), hàng dưới nút chính (Cuộn ↔ ▶) */}
+          <div className="as-speed-row">
+            <button type="button" className="as-step" onClick={() => stepAuto(-5)} disabled={autoPct <= AUTO_SCROLL_MIN} aria-label={tx('Cuộn chậm hơn')}><Icon name="minus" size={16} /></button>
+            <output className="as-speed" aria-live="polite">{autoPct}%<small>{Math.round((song.bpm * autoPct) / 100)} bpm</small></output>
+            <button type="button" className="as-step" onClick={() => stepAuto(5)} disabled={autoPct >= AUTO_SCROLL_MAX} aria-label={tx('Cuộn nhanh hơn')}><Icon name="plus" size={16} /></button>
+          </div>
           {/* nút có chữ, màu trung tính: không lẫn với nút ▶ tròn màu cam phát nhạc ở góc phải */}
           <button type="button" className={`as-play${auto.running ? ' on' : ''}`} onClick={auto.running ? auto.stop : auto.start}
             aria-label={auto.running ? tx('Dừng tự cuộn') : tx('Bắt đầu tự cuộn')}>
-            <Icon name={auto.running ? 'pause' : 'scrollDown'} size={18} /> {auto.running ? tx('Dừng') : tx('Cuộn')}
+            <Icon name={auto.running ? 'pause' : 'scrollDown'} size={20} /> {auto.running ? tx('Dừng') : tx('Cuộn')}
           </button>
-          <button type="button" className="icon-btn" onClick={() => stepAuto(-5)} disabled={autoPct <= AUTO_SCROLL_MIN} aria-label={tx('Cuộn chậm hơn')}>−</button>
-          <output className="as-speed" aria-live="polite">{autoPct}%<small>{Math.round((song.bpm * autoPct) / 100)} bpm</small></output>
-          <button type="button" className="icon-btn" onClick={() => stepAuto(5)} disabled={autoPct >= AUTO_SCROLL_MAX} aria-label={tx('Cuộn nhanh hơn')}>+</button>
         </div>
       )}
       {autoShown && !auto.running && <p className="small muted no-print page-turn-hint">{tx('Tự cuộn: bấm Cuộn, trang trôi theo nhịp bài (chỉnh nhanh / chậm bằng − +). Chạm hay kéo màn hình là dừng; bấm Cuộn lại để chạy tiếp từ dòng đang xem. Nút ▶ tròn bên phải là phát nhạc.')}</p>}
