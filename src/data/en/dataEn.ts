@@ -863,4 +863,5 @@ export const EN_DATA: Record<string, string> = {"11ej19y3ofw":"Getting started",
 "1a4ugqma5u5":"Harmonic points — dan bau",
 "1bqr91i7o6j":"C string: harmonic 1/2 gives C, 1/3 G, 1/4 C, 1/5 E, 1/6 G. The next phrase adds D and A by bending the rod up a whole step.",
 "4hxqj6ntix":"Harmonic points",
-"1zv2e82ptzl":"Adding rod bends"};
+"1zv2e82ptzl":"Adding rod bends",
+"1cs26p50mv":"Blues scale in G"};

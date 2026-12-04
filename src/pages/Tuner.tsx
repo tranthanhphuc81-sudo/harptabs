@@ -12,6 +12,7 @@ import { useAppState } from '../state';
 import { useWakeLock } from '../components/useWakeLock';
 import { t } from '../lib/i18n';
 import { LangToggle } from '../components/LangToggle';
+import { previewNote } from '../audio/engine';
 
 export default function Tuner() {
   const { settings } = useAppState();
@@ -121,6 +122,8 @@ export default function Tuner() {
         </div>
       </div>
 
+      {isFretted(type) && <OpenStrings type={type} harpKey={key} pitch={r ? r.midi : null} />}
+
       <HarpDiagram harpKey={key} harpType={type} highlight={matches.map((m) => m.token)} nameStyle={settings.noteNames} />
       {isDanBau(type) && <p className="row gap wrap"><Link to="/tap-boi-am" className="btn btn-ghost">{t('Tập bồi âm: chấm từng lần gảy')}</Link><Link to="/tap-boi-am?mode=nan" className="btn btn-ghost">{t('Tập nắn cần')}</Link></p>}
       {isTranh(type) && <p><Link to="/tap-cao-do?mode=bend" className="btn btn-ghost">{t('Tập nhấn: thước cao độ thiếu / đủ / quá')}</Link></p>}
@@ -152,6 +155,44 @@ export default function Tuner() {
         : chrom
         ? <p className="muted small">{t('Mẹo: kèn chromatic có nhiều cách ra cùng một nốt (ví dụ Đô ở lỗ 4 thổi, lỗ 5 thổi, hoặc')} <strong>−4&lt;</strong>{t('). Nốt kêu rè hoặc lệch cent thường do bấm gạt chưa hết hoặc hơi lọt sang lỗ bên.')}</p>
         : <p className="muted small">{t('Mẹo: khi tập bend, nhìn kim lệch cent. Bend nửa cung ở lỗ 4 chuẩn khi app hiện')} <strong>−4′</strong> {t('và kim ở giữa.')}</p>}
+    </div>
+  );
+}
+
+/**
+ * guitar / ukulele: hàng dây buông như máy lên dây — dây gần nốt đang nghe nhất sáng lên, kèm lệch bao nhiêu so với
+ * nốt chuẩn của dây đó (kim cent ở trên chỉ so với nốt gần nhất, dây lệch hơn nửa cung thì kim không nói đúng dây);
+ * chạm một dây để nghe nốt chuẩn.
+ */
+function OpenStrings({ type, harpKey, pitch }: { type: HarpType; harpKey: HarpKey; pitch: number | null }) {
+  const { settings } = useAppState();
+  const open = harpLayout(harpKey, type).filter((n) => /^\d\.0$/.test(n.token)).sort((a, b) => parseInt(b.token) - parseInt(a.token)); // dây trầm (số lớn) bên trái, như nhìn đàn; ukulele G C E A
+  // dây gần nhất, chỉ tính khi lệch không quá 3 nửa cung (xa hơn là đang bấm phím, không phải lên dây buông)
+  let near: (typeof open)[number] | null = null;
+  if (pitch !== null) for (const s of open) if (Math.abs(pitch - s.midi) <= 3 && (!near || Math.abs(pitch - s.midi) < Math.abs(pitch - near.midi))) near = s;
+  const off = near && pitch !== null ? Math.round((pitch - near.midi) * 100) : 0;
+  const ok = near !== null && Math.abs(off) <= 15;
+  return (
+    <div className="tuner-strings">
+      <div className="ts-row" role="group" aria-label={t('Dây buông — chạm để nghe nốt chuẩn')}>
+        {open.map((s) => {
+          const str = s.token.split('.')[0];
+          const on = near?.token === s.token;
+          return (
+            <button key={s.token} type="button" className={`ts-str${on ? (ok ? ' on ok' : ' on') : ''}`} onClick={() => previewNote(s.midi, 1.6)}
+              aria-label={t('Dây {0}, {1} — nghe nốt chuẩn', str, midiToName(s.midi, settings.noteNames))}>
+              <span className="ts-name">{midiToName(s.midi, settings.noteNames, false)}</span>
+              <span className="ts-num">{t('dây {0}', str)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className={`ts-status${ok ? ' ok' : ''}`} aria-live="polite">
+        {!near ? t('Gảy một dây buông — dây đó sẽ sáng lên. Chạm vào dây để nghe nốt chuẩn.')
+          : ok ? t('Dây {0} chuẩn', near.token.split('.')[0])
+          : off < 0 ? t('Dây {0} thấp {1} cent — vặn khoá căng thêm', near.token.split('.')[0], -off)
+          : t('Dây {0} cao {1} cent — nới dây bớt', near.token.split('.')[0], off)}
+      </p>
     </div>
   );
 }

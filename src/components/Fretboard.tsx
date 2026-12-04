@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { previewNote, previewChord } from '../audio/engine';
 import { useAppState } from '../state';
@@ -7,6 +7,7 @@ import { GUITAR_FRETS, GUITAR_STRING_NAMES, GUITAR_TUNING, parseFretToken, UKULE
 import { fretToken } from '../data/guitar';
 import { HarpType, midiToName, NoteNameStyle } from '../lib/harp';
 import { t as tx } from '../lib/i18n';
+import { useRevealActive } from './useRevealActive';
 
 /**
  * Guitar / ukulele: hình cần đàn dưới nốt, sơ đồ cần đàn (chạm để nghe / chọn nốt), sơ đồ hợp âm.
@@ -66,8 +67,11 @@ export function FretboardChart({ harpType, highlight = [], selected, nameStyle =
 }) {
   const { tuning, frets, names } = fretInfo(harpType);
   const last = Math.min(frets, maxFret ?? frets);
+  // điện thoại chỉ thấy khoảng 7 phím đầu: nốt đang tô ở phím cao thì cuộn tới
+  const wrap = useRef<HTMLDivElement>(null);
+  useRevealActive(wrap, `${highlight.join(',')}|${selected ?? ''}`);
   return (
-    <div className="fretboard-wrap">
+    <div className="fretboard-wrap" ref={wrap}>
       <div className="fretboard" role="grid" aria-label={tx('Sơ đồ cần đàn')} style={{ gridTemplateColumns: `1.6em repeat(${last + 1}, minmax(2.3em, 1fr))` }}>
         <span className="fb-corner" />
         {Array.from({ length: last + 1 }, (_, f) => <span key={`h${f}`} className={`fb-head${MARKERS.includes(f) ? ' mark' : ''}`}>{f}</span>)}

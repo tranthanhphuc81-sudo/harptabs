@@ -176,17 +176,21 @@ const withChords = (s: SampleSong): SampleSong => {
   return truth && !s.chords ? { ...s, chords: truthOverrides(truth, beatsPerBar(s.timeSig), s.pickupBeats) } : s;
 };
 const DIATONIC_SAMPLES: SampleSong[] = [...BASE_SAMPLES, ...MORE_SAMPLES, ...FOLK_SAMPLES].map(withChords);
+/** tên cũ của bài luyện blues: "vị trí 2" là cách gọi riêng của kèn harmonica (db.ts đổi tên bài đã có trong máy) */
+export const OLD_BLUES_TITLE = 'Thang âm blues — vị trí 2';
+/** nhạc cụ khác kèn harmonica: bài luyện không mang tên riêng của kèn */
+const NEUTRAL_SAMPLES: SampleSong[] = DIATONIC_SAMPLES.map((s) => (s.sampleId === 'blues-scale' ? { ...s, title: 'Thang âm blues giọng Sol' } : s));
 /** app sáo: bài mẫu xếp lại cho sáo alto; app harmonica: bài kèn diatonic / chromatic / tremolo */
 export const SAMPLE_SONGS: SampleSong[] = IS_RECORDER_APP
-  ? recorderSamples(DIATONIC_SAMPLES)
+  ? recorderSamples(NEUTRAL_SAMPLES)
   : IS_KALIMBA_APP
-  ? kalimbaSamples(DIATONIC_SAMPLES)
+  ? kalimbaSamples(NEUTRAL_SAMPLES)
   : IS_GUITAR_APP
-  ? guitarSamples(DIATONIC_SAMPLES)
+  ? guitarSamples(NEUTRAL_SAMPLES)
   : IS_ORGAN_APP
-  ? organSamples(DIATONIC_SAMPLES)
+  ? organSamples(NEUTRAL_SAMPLES)
   : IS_PIANICA_APP
-  ? pianicaSamples(DIATONIC_SAMPLES)
+  ? pianicaSamples(NEUTRAL_SAMPLES)
   : IS_TRANH_APP
-  ? tranhSamples(DIATONIC_SAMPLES)
+  ? tranhSamples(NEUTRAL_SAMPLES)
   : [...DIATONIC_SAMPLES, ...chromaticSamples(DIATONIC_SAMPLES), ...tremoloSamples(DIATONIC_SAMPLES)];

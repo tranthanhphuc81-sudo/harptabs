@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { previewNote } from '../audio/engine';
+import { useRevealActive } from './useRevealActive';
 import { getTranhTuning, harpLayout, HarpKey, HarpType, holeCount, keyOffset, midiToName, NoteNameStyle } from '../lib/harp';
 import { tranhStrings } from '../data/tranh';
 import { t as tx } from '../lib/i18n';
@@ -39,23 +41,28 @@ export function TranhChart({ harpType, harpKey = 'C', highlight = [], selected, 
   // nốt nhấn trong highlight cũng tô dây gốc của nó
   const hiStrings = new Set(highlight.map((t) => Number(/^(\d+)/.exec(t)?.[1] ?? 0)));
   const layout = harpLayout(harpKey, harpType);
+  // 17–22 dây không vừa màn hình điện thoại: dây đang tô nằm khuất thì cuộn tới
+  const wrap = useRef<HTMLDivElement>(null);
+  useRevealActive(wrap, `${[...hiStrings].join(',')}|${selected ?? ''}`);
   return (
-    <div className="tranh-wrap">
-      <div className="tranh-chart" role="group" aria-label={tx('Sơ đồ đàn tranh')} style={{ gridTemplateColumns: `repeat(${n}, minmax(1.9rem, 1fr))` }}>
-        {opens.map((m, i) => {
-          const s = i + 1;
-          const t = String(s);
-          return (
-            <button key={s} type="button" tabIndex={interactive ? 0 : -1}
-              className={`tc-string${hiStrings.has(s) ? ' on' : ''}${selected && /^(\d+)/.exec(selected)?.[1] === t ? ' sel' : ''}`}
-              style={{ height: `${100 - i * (40 / n)}%` }}
-              onClick={interactive ? () => (onPick ? onPick(t) : previewNote(m)) : undefined}
-              aria-label={tx('Dây {0}: {1}', s, midiToName(m, nameStyle))}>
-              <span className="tc-num">{s}</span>
-              <span className="trc-name">{midiToName(m, nameStyle, false)}</span>
-            </button>
-          );
-        })}
+    <div>
+      <div className="tranh-wrap" ref={wrap}>
+        <div className="tranh-chart" role="group" aria-label={tx('Sơ đồ đàn tranh')} style={{ gridTemplateColumns: `repeat(${n}, minmax(1.9rem, 1fr))` }}>
+          {opens.map((m, i) => {
+            const s = i + 1;
+            const t = String(s);
+            return (
+              <button key={s} type="button" tabIndex={interactive ? 0 : -1}
+                className={`tc-string${hiStrings.has(s) ? ' on' : ''}${selected && /^(\d+)/.exec(selected)?.[1] === t ? ' sel' : ''}`}
+                style={{ height: `${100 - i * (40 / n)}%` }}
+                onClick={interactive ? () => (onPick ? onPick(t) : previewNote(m)) : undefined}
+                aria-label={tx('Dây {0}: {1}', s, midiToName(m, nameStyle))}>
+                <span className="tc-num">{s}</span>
+                <span className="trc-name">{midiToName(m, nameStyle, false)}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       {layout.length > 0 && <p className="small muted trc-hint">{tx('Dây 1 (trái) trầm nhất. Nốt không có trên dây thì nhấn:')} <strong>↑½</strong> {tx('nhấn nửa cung,')} <strong>↑1</strong> {tx('nhấn một cung.')}</p>}
     </div>

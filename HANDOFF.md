@@ -2,8 +2,8 @@
 
 > **Dự án**: HarpTabs / Sổ Tab — Sổ tab và ứng dụng luyện tập nhạc cụ chạy Offline-first PWA  
 > **Tác giả**: Trần Thanh Phúc (0913.65.65.39)  
-> **Thời điểm bàn giao**: 30/11/2026 (lần trước: 19/11/2026)  
-> **Trạng thái kiểm thử**: 91/91 test suites passed (946 tests), TypeScript check 0 lỗi.  
+> **Thời điểm bàn giao**: 04/12/2026 (lần trước: 30/11/2026)  
+> **Trạng thái kiểm thử**: 93/93 test suites passed (955 tests), TypeScript check 0 lỗi.  
 > **Commit mới nhất lúc bàn giao**: `df8d588` trên `main` — đã deploy lên harptabs.pages.dev.
 
 ---
@@ -145,7 +145,7 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 
 ---
 
-## 6. THAY ĐỔI TỪ LẦN BÀN GIAO TRƯỚC (19/11 → 30/11/2026)
+## 6. THAY ĐỔI TỪ LẦN BÀN GIAO TRƯỚC (19/11 → 04/12/2026)
 
 ### 6.1. Song ngữ Việt / Anh (20/11) — xong toàn bộ
 - Giao diện (`4649bd0`), nội dung bài học / lick / bài mẫu (`5358de2`, sửa lỗi máy mới mở bằng English `0a472e6`).
@@ -173,10 +173,18 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 - Thanh Tự cuộn **đối xứng** với thanh phát thu gọn: cùng kiểu kính mờ, cùng cao (106px), cùng mép trên / dưới, lề trái = lề phải; hàng trên `− tốc độ +` ↔ "Giai điệu", hàng dưới "Cuộn" ↔ ▶. Trên máy tính thanh Tự cuộn và thanh Theo dõi bắt đầu từ mép trái nội dung, không còn đè thanh điều hướng bên (`df8d588`).
 - Đã rà và thấy ổn, không sửa: Nhập bài (4 tab), Học + trang bài học, Dò nốt, Cài đặt, trang bài hát (phần tab).
 
-### 6.5. Việc còn có thể làm tiếp (chưa làm)
+### 6.5. Rà UI/UX 6 app còn lại (04/12)
+- Đã rà trên điện thoại 375px (danh sách bài, trang bài, Học, Dò nốt): guitar, kalimba, sáo, pianica, đàn tranh, organ. Kalimba, sáo, pianica, organ thấy ổn, không sửa.
+- **Dò nốt guitar / ukulele**: thêm hàng dây buông như máy lên dây (guitar E A D G B E từ dây 6 → 1, ukulele G C E A). Gảy dây buông thì dây đó sáng lên và báo lệch so với **chính dây đó** ("Dây 6 thấp 180 cent — vặn khoá căng thêm"), kể cả khi lệch hơn nửa cung (kim cent chỉ so với nốt gần nhất nên không nói đúng). Chạm một dây để nghe nốt chuẩn. Component `OpenStrings` trong `src/pages/Tuner.tsx`, test `src/pages/Tuner.test.tsx`.
+- Chữ "Cao … cent" ở kim dò nốt trước chưa dịch sang English.
+- **Sơ đồ đàn tranh và cần đàn guitar tự cuộn** tới dây / phím đang tô khi nó nằm khuất (điện thoại chỉ thấy ~10 dây tranh, ~7 phím guitar) — hook `src/components/useRevealActive.ts` (bàn phím organ / pianica đã có từ trước). Dòng chú thích dưới sơ đồ tranh không còn bị cuộn ngang theo.
+- **Nhãn đọc màn hình của ô nốt** theo nhạc cụ (trước mọi app đều đọc "thổi lỗ 3.0"): guitar "dây 3 phím 0, nốt G", tranh "dây 5, nhấn nửa cung", kalimba "phím 1, quãng tám trên", sáo / pianica / organ "nốt F" — hàm `noteLabel()` trong `TabView.tsx`, test `src/components/noteLabel.test.ts`.
+- Ô nốt không có lời không còn thấp hơn các ô có lời vài px (`.nt-lyric` cao cố định) — thấy rõ ở tab guitar, áp dụng cho mọi app.
+- Bài mẫu "Thang âm blues — vị trí 2" ở app guitar / pianica / organ / tranh đổi tên **"Thang âm blues giọng Sol"** ("vị trí 2" là cách gọi riêng của kèn); máy đã có bài thì đổi theo một lần (`renameSamples()` trong `db.ts`, trừ khi người dùng đã tự sửa tên). App harmonica giữ tên cũ.
+
+### 6.6. Việc còn có thể làm tiếp (chưa làm)
 - Vòng xoay tải trang chưa thấy tận mắt (máy dev tải quá nhanh) — thử bằng DevTools → Network → Slow 3G.
 - Ảnh Google Play / landing chụp trước đợt 30/11 nên chưa có thanh Tự cuộn kiểu mới; chụp lại nếu muốn ảnh khớp app.
-- Đợt rà UI/UX mới nên kiểm cả 6 app còn lại (guitar, kalimba, sáo, pianica, tranh, organ) — đợt 30/11 chỉ rà app Harmonica.
 
 ---
 

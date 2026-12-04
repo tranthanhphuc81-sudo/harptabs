@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { HarpKey, HarpType, holeCount, isFretted, isTwoRowChromatic, midiToName, nameToMidi, NoteNameStyle } from '../lib/harp';
+import { HarpKey, HarpType, holeCount, isFingered, isFretted, isKalimba, isTranh, isTwoRowChromatic, midiToName, nameToMidi, NoteNameStyle } from '../lib/harp';
 import { FingeringIcon, fingeringOf } from './Fingering';
 import { FretTokenText } from './Fretboard';
 import { BAU_GLYPH } from './DanBau';
@@ -65,6 +65,22 @@ export function TokenText({ token, nameStyle, strings }: { token: string; nameSt
   );
 }
 
+/** nhãn đọc màn hình của một nốt, theo cách chơi của từng nhạc cụ (kèn: thổi / hút lỗ; guitar: dây, phím; tranh: dây…) */
+export function noteLabel(token: string, midi: number | null, harpType: HarpType | undefined, nameStyle: NoteNameStyle): string {
+  if (!isFingered(harpType)) {
+    const draw = token.startsWith('-');
+    return t('{0} lỗ {1}{2}', draw ? t('hút') : t('thổi'), token.replace('-', '').replace('<', harpType && isTwoRowChromatic(harpType) ? t(' hàng trên') : t(' bấm gạt')), '');
+  }
+  const name = midi !== null ? midiToName(midi, nameStyle, false) : '';
+  const withName = (s: string) => (name ? `${s}, ${t('nốt {0}', name)}` : s);
+  const fret = /^([1-6])\.(\d{1,2})$/.exec(token);
+  if (fret) return withName(t('dây {0} phím {1}', fret[1], fret[2]));
+  const tr = /^(\d+)(\^{0,2})$/.exec(token);
+  if (tr && isTranh(harpType)) return withName(t('dây {0}', tr[1]) + (tr[2] ? (tr[2].length === 2 ? t(', nhấn một cung') : t(', nhấn nửa cung')) : ''));
+  if (isKalimba(harpType)) return withName(t('phím {0}', token.replace(/°/g, '')) + (token.includes('°°') ? t(', hai quãng tám trên') : token.includes('°') ? t(', quãng tám trên') : ''));
+  return name ? t('nốt {0}', name) : token;
+}
+
 interface LineProps {
   events: TabLine['events'];
   si: number;
@@ -101,7 +117,7 @@ const Line = memo(function Line({ events, si, li, index, active, selected, next,
         const bad = !isRest && ev.midi === null;
         const cls = ['nt', isRest ? 'rest' : draw ? 'draw' : 'blow', bad ? 'bad' : '', fi === active ? 'is-active' : '', fi === selected ? 'is-selected' : '', nextLevel.has(fi) ? `is-next is-next-${nextLevel.get(fi)}` : '']
           .filter(Boolean).join(' ');
-        const label = isRest ? t('nghỉ {0} phách', ev.beats) : t('{0} lỗ {1}{2}', draw ? t('hút') : t('thổi'), ev.token!.replace('-', '').replace('<', harpType && isTwoRowChromatic(harpType) ? t(' hàng trên') : t(' bấm gạt')), ev.lyric ? `, ${ev.lyric}` : '');
+        const label = isRest ? t('nghỉ {0} phách', ev.beats) : noteLabel(ev.token!, ev.midi, harpType, nameStyle) + (ev.lyric ? `, ${ev.lyric}` : '');
         const note = (
           <button
             type="button"

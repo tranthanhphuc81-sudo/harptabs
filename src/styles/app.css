@@ -589,7 +589,8 @@ input[type='range'] { accent-color: var(--accent); }
 .nt.bad .nt-hole { background: transparent; color: var(--bend); outline: 2px dashed var(--bend); outline-offset: -2px; }
 .tok-sign { margin-right: 0.04em; }
 .tok-bend, .tok-over, .tok-slide { color: var(--bend); font-size: 0.72em; line-height: 0; position: relative; top: -0.05em; margin-left: 0.04em; letter-spacing: -0.04em; }
-.nt-lyric { font-size: 0.88rem; padding: 3px 0 0 0.3em; white-space: nowrap; color: var(--ink); min-height: 1.4em; }
+/* cao cố định (line-height + padding) để ô không lời cao bằng ô có lời, không bị lệch xuống trong hàng */
+.nt-lyric { font-size: 0.88rem; line-height: 1.4; padding: 3px 0 0 0.3em; white-space: nowrap; color: var(--ink); min-height: calc(1.4em + 3px); }
 .tabview.size-l .nt-lyric { font-size: 1.05rem; }
 .nt.is-active .nt-hole { background: var(--ink); color: var(--bg); border-color: var(--ink); transform: translateY(-3px); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--ink) 70%, transparent); }
 .nt.is-active .tok-bend, .nt.is-active .tok-over, .nt.is-active .tok-slide { color: inherit; }
@@ -820,6 +821,17 @@ input[type='range'] { accent-color: var(--accent); }
 .cm-needle { position: absolute; top: -6px; width: 6px; height: 26px; border-radius: 3px; background: var(--ink); transform: translateX(-3px); transition: left 0.08s linear; }
 .cm-hint { margin-top: 8px; font-weight: 600; }
 .tuner-readout.in-tune .cm-hint { color: var(--ok); }
+/* guitar / ukulele: hàng dây buông để lên dây */
+.tuner-strings { display: grid; gap: 8px; }
+.ts-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.ts-str { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color 0.15s, border-color 0.15s, transform 0.12s var(--ease); }
+.ts-str:active { transform: scale(0.96); }
+.ts-name { font: 600 1.35rem/1 var(--font-cond); }
+.ts-num { font-size: 0.7rem; color: var(--ink-2); white-space: nowrap; }
+.ts-str.on { border-color: var(--bend); background: color-mix(in srgb, var(--bend) 14%, var(--surface)); }
+.ts-str.on.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--surface)); }
+.ts-status { margin: 0; font-size: 0.9rem; color: var(--ink-2); text-align: center; min-height: 1.4em; }
+.ts-status.ok { color: var(--ok); font-weight: 600; }
 
 /* ===== Settings ===== */
 .panel { display: flex; flex-direction: column; gap: 14px; padding: 20px 18px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }

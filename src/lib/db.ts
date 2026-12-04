@@ -2,7 +2,7 @@
 import { BRAND } from '../appConfig';
 import { exportPractice, importPractice } from './practiceBackup';
 import Dexie, { Table } from 'dexie';
-import { FIRST_SAMPLE_IDS, SAMPLE_SONGS } from '../data/samples';
+import { FIRST_SAMPLE_IDS, OLD_BLUES_TITLE, SAMPLE_SONGS } from '../data/samples';
 import { HARP_TYPES, normalizeKey } from './harp';
 import { AiLogEntry, Backing, DEFAULT_SETTINGS, MidiSource, Recording, Settings, Song } from './types';
 import type { SongScan } from './scanStore';
@@ -66,6 +66,7 @@ export async function deleteSongs(ids: string[]): Promise<void> {
  */
 export async function ensureSeeded(): Promise<void> {
   await fillSampleChords();
+  await renameSamples();
   const [seeded, list] = await Promise.all([db.kv.get('seeded'), db.kv.get('seededSamples')]);
   // máy cài từ bản cũ: đã có 8 bài mẫu đầu tiên
   const done = new Set<string>((list?.value as string[] | undefined) ?? (seeded ? FIRST_SAMPLE_IDS : []));
@@ -102,6 +103,16 @@ async function fillSampleChords(): Promise<void> {
   await db.kv.put({ key: 'sampleChords', value: SAMPLE_CHORDS_VERSION });
 }
 const SAMPLE_CHORDS_VERSION = 2;
+
+/** bài mẫu đổi tên ở bản sau (bài luyện blues ở app guitar, pianica…): đổi trong máy, trừ khi người dùng đã tự sửa tên */
+async function renameSamples(): Promise<void> {
+  if (await db.kv.get('sampleTitles')) return;
+  for (const s of SAMPLE_SONGS) {
+    if (!s.sampleId.startsWith('blues-scale') || s.title === OLD_BLUES_TITLE) continue;
+    await db.songs.where(':id').equals(`sample-${s.sampleId}`).modify((row) => { if (row.title === OLD_BLUES_TITLE) row.title = s.title; });
+  }
+  await db.kv.put({ key: 'sampleTitles', value: 1 });
+}
 
 export async function loadSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
