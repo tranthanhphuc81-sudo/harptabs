@@ -609,9 +609,9 @@ input[type='range'] { accent-color: var(--accent); }
 .ne-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .ne-cur { font-weight: 600; }
 .ne-nav { margin-left: auto; display: flex; gap: 4px; }
-.keypad.ne-keys button.on { outline: 3px solid var(--ink); outline-offset: 1px; }
+.keypad.ne-keys > button.on { outline: 3px solid var(--ink); outline-offset: 1px; }
 .keypad.ne-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(29px, 1fr)); gap: 3px; }
-.keypad.ne-keys button { min-width: 0; height: 32px; padding: 0; font-size: 0.85rem; }
+.keypad.ne-keys > button { min-width: 0; height: 32px; padding: 0; font-size: 0.85rem; }
 .ne-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* ===== Player bar ===== */
@@ -663,6 +663,7 @@ input[type='range'] { accent-color: var(--accent); }
 .pb-tempo-val span { font-size: 0.72rem; color: var(--ink-2); }
 .pb-countin { font: 600 2rem/1 var(--font-cond); color: var(--blow); min-width: 1ch; }
 .pb-style { margin-left: auto; min-width: 8rem; flex: 1 1 8rem; max-width: 12rem; }
+@media (min-width: 900px) { .pb-style { max-width: 17rem; } } /* máy tính: đủ chỗ cho cả tên beat "Tự chọn theo bài (Valse 3/4)" */
 .pb-style select { width: 100%; min-height: 38px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); padding: 0 12px; cursor: pointer; }
 /* các nút bật / tắt xuống dòng khi chật (không cuộn ngang: nút cuối bị che, người dùng không biết còn nút) */
 .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -739,8 +740,9 @@ input[type='range'] { accent-color: var(--accent); }
   resize: vertical;
 }
 .tab-input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+/* bàn phím tab: kiểu chỉ cho nút trực tiếp — không đè lên ô của sơ đồ cần đàn / đàn tranh / bàn phím nằm bên trong */
 .keypad { display: flex; flex-wrap: wrap; gap: 4px; }
-.keypad button {
+.keypad > button {
   min-width: 38px;
   height: 40px;
   padding: 0 6px;
@@ -751,9 +753,9 @@ input[type='range'] { accent-color: var(--accent); }
   cursor: pointer;
   transition: transform 0.08s var(--ease);
 }
-.keypad button:active { transform: scale(0.92); }
-.keypad button.blow { background: var(--blow-fill); color: var(--blow); border-color: var(--blow-edge); }
-.keypad button.draw { background: var(--draw-fill); color: var(--draw); border-color: var(--draw-edge); }
+.keypad > button:active { transform: scale(0.92); }
+.keypad > button.blow { background: var(--blow-fill); color: var(--blow); border-color: var(--blow-edge); }
+.keypad > button.draw { background: var(--draw-fill); color: var(--draw); border-color: var(--draw-edge); }
 .keypad .kp-mode { min-width: 56px; background: var(--ink); color: var(--bg); border-color: var(--ink); font-family: var(--font); font-size: 0.9rem; }
 .file-kinds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .file-kinds li { padding-left: 14px; position: relative; }
@@ -1292,7 +1294,7 @@ input[type='range'] { accent-color: var(--accent); }
 .rc-note.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
 .rc-note.rc-halfHole, .rc-note.rc-crossFingered { background: var(--surface-2); }
 .rc-name { font-size: 0.8rem; font-weight: 600; }
-.keypad.recorder button { min-width: 44px; padding: 0 4px; }
+.keypad.recorder > button { min-width: 44px; padding: 0 4px; }
 .keypad.ne-keys.recorder { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
 .kara-stage { position: relative; }
 
@@ -1416,6 +1418,8 @@ input[type='range'] { accent-color: var(--accent); }
 .tranh-icon .tr-off { fill: color-mix(in srgb, var(--ink-2) 50%, transparent); }
 .tranh-icon .tr-on { fill: var(--accent); }
 .tranh-icon .tr-press path { fill: #d9534f; }
+/* trong thanh nút (flex / grid): khung sơ đồ không nở theo bề ngang 17–22 dây, chỉ cuộn bên trong */
+.tranh-box { flex: 1 1 100%; grid-column: 1 / -1; min-width: 0; }
 .tranh-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .tranh-chart { display: grid; gap: 3px; align-items: start; height: 13rem; min-width: max-content; padding: 8px; border-radius: var(--r-l); background: linear-gradient(180deg, #8a4b22, #5e3115); }
 .tc-string { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 0 6px; border: 0; border-radius: 6px; background: linear-gradient(90deg, transparent 44%, #e9e2d0 46%, #f7f2e4 50%, #c8bfa8 54%, transparent 56%); color: #fff6e6; font: inherit; cursor: pointer; min-width: 1.9rem; }

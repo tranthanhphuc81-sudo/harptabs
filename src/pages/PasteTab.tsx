@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { blankSong, db } from '../lib/db';
-import { HarpKey, HarpType } from '../lib/harp';
-import { difficultyOf } from '../lib/converter';
+import { HARP_TYPE_LABEL, HarpKey, HarpType } from '../lib/harp';
+import { difficultyOf, rekeyBody } from '../lib/converter';
+import { BRAND, IS_HARMONICA_APP } from '../appConfig';
 import { importTabText } from '../lib/tabImport';
 import { countTechniques, flatten, parseTab } from '../lib/tabText';
 import { HarpTypeSelect, KeySelect } from '../components/KeySelect';
@@ -45,11 +46,21 @@ export default function PasteTab() {
     if (link) setSharedUrl(link);
   }, []);
 
-  const imp = useMemo(() => (text.trim() ? importTabText(text, type ?? undefined) : null), [text, type]);
-  const harpKey: HarpKey = key ?? imp?.harpKey ?? 'C';
-  const harpType: HarpType = imp?.harpType ?? 'diatonic';
+  // app sáo / guitar / kalimba…: tab dán vẫn là tab harmonica (trên mạng nhiều nhất), lưu thì chuyển sang nhạc cụ của app
+  const [target, setTarget] = useState<HarpType>(settings.defaultHarpType);
+  const imp = useMemo(() => (text.trim() ? importTabText(text, IS_HARMONICA_APP ? type ?? undefined : undefined) : null), [text, type]);
+  const srcKey: HarpKey = key ?? imp?.harpKey ?? 'C';
+  const srcType: HarpType = imp?.harpType ?? 'diatonic';
+  const out = useMemo(() => {
+    if (!imp?.body) return null;
+    if (IS_HARMONICA_APP) return { body: imp.body, harpKey: srcKey, harpType: srcType };
+    const toKey = settings.defaultHarpKey;
+    return { body: rekeyBody(imp.body, srcKey, toKey, 'any', srcType, target).body, harpKey: toKey, harpType: target };
+  }, [imp, srcKey, srcType, target, settings.defaultHarpKey]);
+  const harpKey = out?.harpKey ?? srcKey;
+  const harpType = out?.harpType ?? srcType;
   const songTitle = title ?? imp?.title ?? '';
-  const parsed = useMemo(() => (imp?.body ? parseTab(imp.body, harpKey, harpType) : null), [imp, harpKey, harpType]);
+  const parsed = useMemo(() => (out ? parseTab(out.body, out.harpKey, out.harpType) : null), [out]);
   const flat = useMemo(() => (parsed ? flatten(parsed) : []), [parsed]);
   const player = usePlayer(flat, {
     bpm: tempo, tempoScale: 1, beatsPerBar: 4, pickupBeats: 0, style: 'none', melody: true, beat: false, click: false, countIn: false,
@@ -67,7 +78,7 @@ export default function PasteTab() {
   };
 
   const save = async () => {
-    if (!imp || !parsed || !imp.notes) return;
+    if (!imp || !out || !parsed || !imp.notes) return;
     const t = countTechniques(parsed);
     const song = blankSong({
       title: songTitle.trim() || tx('Bài dán'),
@@ -76,7 +87,7 @@ export default function PasteTab() {
       bpm: tempo,
       timeSig: '4/4',
       style: hasDurations ? 'ballad' : 'none',
-      body: imp.body,
+      body: out.body,
       difficulty: difficultyOf(t),
       source: 'import',
       tags: [tx('Dán tab')],
@@ -96,8 +107,11 @@ export default function PasteTab() {
         </label>
         <button type="submit" className="btn btn-ghost" disabled={!query.trim()}><Icon name="search" size={18} /> {tx('Tìm')}</button>
       </form>
+      {!IS_HARMONICA_APP && (
+        <p className="small">{tx('Trên mạng có rất nhiều tab harmonica (số lỗ kèn). Dán vào đây, app tự chuyển sang tab cho {0}.', HARP_TYPE_LABEL[target])}</p>
+      )}
       <p className="muted small">
-        {tx('Mở trang có tab,')} <strong>{tx('bôi đen phần tab → Chia sẻ → Harp Tab')}</strong>{tx(', hoặc Sao chép rồi quay lại bấm “Dán từ bộ nhớ”. Copy tab harmonica trên trang web (kiểu')} <code>4 -4 5 -5</code>, <code>4↑ 4↓</code>, <code>B4 D4</code>, <code>-3b</code>{tx('…) rồi dán vào đây. App tự nhận dòng tab, lời bài hát, tên bài và tông kèn nếu có ghi.')}
+        {tx('Mở trang có tab,')} <strong>{tx('bôi đen phần tab → Chia sẻ → {0}', BRAND.short)}</strong>{tx(', hoặc Sao chép rồi quay lại bấm “Dán từ bộ nhớ”. Copy tab harmonica trên trang web (kiểu')} <code>4 -4 5 -5</code>, <code>4↑ 4↓</code>, <code>B4 D4</code>, <code>-3b</code>{tx('…) rồi dán vào đây. App tự nhận dòng tab, lời bài hát, tên bài và tông kèn nếu có ghi.')}
       </p>
       <div className="row gap wrap">
         <button type="button" className="btn btn-primary" onClick={pasteFromClipboard}><Icon name="download" size={18} /> {tx('Dán từ bộ nhớ')}</button>
@@ -105,7 +119,7 @@ export default function PasteTab() {
       </div>
       {sharedUrl && !text && (
         <div className="alert" role="note">
-          {tx('Bạn vừa chia sẻ')} <strong>{tx('đường dẫn trang')}</strong>{tx(', chưa có nội dung tab. Hãy mở trang,')} <strong>{tx('bôi đen phần tab')}</strong> {tx('rồi bấm Chia sẻ → Harp Tab (hoặc Sao chép rồi bấm “Dán từ bộ nhớ”).')} <a href={sharedUrl} target="_blank" rel="noreferrer">{tx('Mở lại trang')}</a>
+          {tx('Bạn vừa chia sẻ')} <strong>{tx('đường dẫn trang')}</strong>{tx(', chưa có nội dung tab. Hãy mở trang,')} <strong>{tx('bôi đen phần tab')}</strong> {tx('rồi bấm Chia sẻ → {0} (hoặc Sao chép rồi bấm “Dán từ bộ nhớ”).', BRAND.short)} <a href={sharedUrl} target="_blank" rel="noreferrer">{tx('Mở lại trang')}</a>
         </div>
       )}
       <label className="field">
@@ -134,8 +148,13 @@ export default function PasteTab() {
                 <span className="field-label">{tx('Tên bài')}</span>
                 <input value={songTitle} onChange={(e) => setTitle(e.target.value)} placeholder={tx('Tên bài hát')} />
               </label>
-              <HarpTypeSelect value={harpType} onChange={setType} label={tx('Loại kèn trong bài')} />
-              <KeySelect value={harpKey} onChange={(k) => k !== 'auto' && setKey(k)} label={tx('Kèn trong bài')} harpType={harpType} />
+              {IS_HARMONICA_APP ? <>
+                <HarpTypeSelect value={harpType} onChange={setType} label={tx('Loại kèn trong bài')} />
+                <KeySelect value={harpKey} onChange={(k) => k !== 'auto' && setKey(k)} label={tx('Kèn trong bài')} harpType={harpType} />
+              </> : <>
+                <KeySelect value={srcKey} onChange={(k) => k !== 'auto' && setKey(k)} label={tx('Tab ghi cho kèn harmonica')} harpType={srcType} />
+                <HarpTypeSelect value={target} onChange={setTarget} label={tx('Chuyển sang')} />
+              </>}
               <label className="field">
                 <span className="field-label">{tx('Tốc độ (bpm)')}</span>
                 <input type="number" inputMode="numeric" min={30} max={260} value={tempo} onChange={(e) => setTempo(Math.min(260, Math.max(30, Number(e.target.value) || 90)))} />
@@ -143,7 +162,7 @@ export default function PasteTab() {
             </div>
             {parsed && (
               <section className="ai-result" aria-label={tx('Xem trước')}>
-                {!hasDurations && <p className="small muted">{tx('Mẹo: mở bài rồi bật')} <strong>{tx('Chờ nốt')}</strong> {tx('— app chờ bạn thổi đúng mới chuyển nốt, không cần nhịp.')}</p>}
+                {!hasDurations && <p className="small muted">{tx('Mẹo: mở bài rồi bật')} <strong>{tx('Chờ nốt')}</strong> {tx('— app chờ bạn {0} đúng mới chuyển nốt, không cần nhịp.', BRAND.verb)}</p>}
                 <TabView parsed={parsed} flat={flat} active={player.active} size="s" showNames={settings.showNoteNames} nameStyle={settings.noteNames} harpType={harpType} harpKey={harpKey} />
                 <div className="row gap preview-actions">
                   <MiniPlay p={player} />

@@ -45,7 +45,7 @@ export function TranhChart({ harpType, harpKey = 'C', highlight = [], selected, 
   const wrap = useRef<HTMLDivElement>(null);
   useRevealActive(wrap, `${[...hiStrings].join(',')}|${selected ?? ''}`);
   return (
-    <div>
+    <div className="tranh-box">
       <div className="tranh-wrap" ref={wrap}>
         <div className="tranh-chart" role="group" aria-label={tx('Sơ đồ đàn tranh')} style={{ gridTemplateColumns: `repeat(${n}, minmax(1.9rem, 1fr))` }}>
           {opens.map((m, i) => {

@@ -20,6 +20,8 @@ import { previewNote } from '../audio/engine';
 import { useAppState } from '../state';
 import { clearDraft, loadDraft, saveDraft, SongDraft } from '../lib/drafts';
 import { LOCALE, t as tx } from '../lib/i18n';
+import { rekeyBody } from '../lib/converter';
+import { BRAND } from '../appConfig';
 
 const DRAFT_DELAY = 400;
 
@@ -66,6 +68,12 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
   const rec = isFingered(harpType);
   const recNotes = rec ? harpLayout(fingeringKey(harpType, s.harpKey), harpType) : [];
   const holes = Array.from({ length: holeCount(harpType) }, (_, i) => i + 1);
+  // ví dụ trong ô tab trống: câu "Happy birthday" ghi theo đúng loại nhạc cụ đang chọn
+  const placeholder = useMemo(() => {
+    const ex = '6 6 -6 6 7 -7:2';
+    const notes = harpType === 'diatonic' ? ex : rekeyBody(ex, 'C', s.harpKey, 'any', 'diatonic', harpType).body.trim();
+    return [tx('# Đoạn 1'), notes, 'Hap-py birth-day to you'].join('\n');
+  }, [harpType, s.harpKey]);
   const parsed = useMemo(() => parseTab(s.body, s.harpKey, harpType), [s.body, s.harpKey, harpType]);
   const flat = useMemo(() => flatten(parsed), [parsed]);
   const preview = usePlayer(flat, {
@@ -342,8 +350,6 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
                   : twoRow
                   ? <li>{tx('Tombo S-50: mỗi lỗ chỉ thổi hoặc chỉ hút (mỗi quãng tám 7 lỗ: thổi Đô, hút Rê, thổi Mi, hút Fa, thổi Sol, hút La, hút Si). Gõ')} <code>2</code> {tx('là đủ — app tự ghi lỗ hút thành')} <code>-2</code>.</li>
                   : <li><code>4</code> {tx('thổi lỗ 4,')} <code>-4</code> {tx('hút lỗ 4')}</li>}
-                {isDanBau(harpType) && <><button type="button" onClick={() => pickMod('+')} aria-label={tx('Nắn cần lên nửa cung')}>{tx('nắn ↑')}</button><button type="button" onClick={() => pickMod('-')} aria-label={tx('Nắn cần xuống nửa cung')}>{tx('nắn ↓')}</button></>}
-            {isTranh(harpType) && <button type="button" onClick={() => pickMod('^')} aria-label={tx('Nhấn (nửa cung, một cung, bỏ nhấn)')}>{tx('nhấn ↑')}</button>}
             {trem || rec ? null : twoRow
                   ? <li><code>1&lt;</code> {tx('lỗ 1 hàng trên (Đô#),')} <code>-2&lt;</code> {tx('lỗ 2 hàng trên (Rê#) — hàng trên cao hơn hàng dưới nửa cung')}</li>
                   : chrom
@@ -372,6 +378,8 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
             {trem || rec ? null : chrom
               ? <button type="button" onClick={() => pickMod('<')} aria-label={twoRow ? tx('Hàng trên') : tx('Bấm nút gạt')}>&lt;</button>
               : <button type="button" onClick={() => pickMod("'")} aria-label={tx('Thêm bend')}>′</button>}
+            {isDanBau(harpType) && <><button type="button" onClick={() => pickMod('+')} aria-label={tx('Nắn cần lên nửa cung')}>{tx('nắn ↑')}</button><button type="button" onClick={() => pickMod('-')} aria-label={tx('Nắn cần xuống nửa cung')}>{tx('nắn ↓')}</button></>}
+            {isTranh(harpType) && <button type="button" onClick={() => pickMod('^')} aria-label={tx('Nhấn (nửa cung, một cung, bỏ nhấn)')}>{tx('nhấn ↑')}</button>}
             <button type="button" onClick={() => pickDur(':2')}>:2</button>
             <button type="button" onClick={() => pickDur(':0.5')}>:½</button>
             <button type="button" onClick={() => insert('r')}>{tx('nghỉ')}</button>
@@ -381,7 +389,7 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
             <button type="button" className={`chip${hearFirst ? ' on' : ''}`} aria-pressed={hearFirst} onClick={toggleHearFirst}>{tx('Nghe trước khi thêm')}</button>
             {hearFirst && (pend ? (
               <>
-                <span className="hear-cur">{pend.token}{pend.dur}{pendNote ? <span className="muted"> ({midiToName(pendNote.midi, settings.noteNames)})</span> : <span className="danger"> — {rec ? tx('sáo') : tx('kèn')} {tx('này không có nốt đó')}</span>}</span>
+                <span className="hear-cur">{pend.token}{pend.dur}{pendNote ? <span className="muted"> ({midiToName(pendNote.midi, settings.noteNames)})</span> : <span className="danger"> — {BRAND.noun} {tx('này không có nốt đó')}</span>}</span>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => hear(pend.token)} disabled={!pendNote}>{tx('Nghe lại')}</button>
                 <button type="button" className="btn btn-primary btn-sm" onClick={addPending} disabled={!pendNote}>{tx('Thêm vào tab')}</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPend(null)}>{tx('Bỏ')}</button>
@@ -397,7 +405,7 @@ function Editor({ initial, isNew, draft }: { initial: Song; isNew: boolean; draf
             autoCapitalize="off"
             autoCorrect="off"
             rows={14}
-            placeholder={tx('# Đoạn 1\n4 4 -4 4 7 -7:2\nHap-py birth-day to you')}
+            placeholder={placeholder}
             aria-label={tx('Nội dung tab')}
           />
           {(errors.length > 0 || warnings.length > 0) && (

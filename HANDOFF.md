@@ -4,7 +4,7 @@
 > **Tác giả**: Trần Thanh Phúc (0913.65.65.39)  
 > **Thời điểm bàn giao**: 04/12/2026 (lần trước: 30/11/2026)  
 > **Trạng thái kiểm thử**: 93/93 test suites passed (955 tests), TypeScript check 0 lỗi.  
-> **Commit mới nhất lúc bàn giao**: `df8d588` trên `main` — đã deploy lên harptabs.pages.dev.
+> **Commit mới nhất lúc bàn giao**: đợt 6.7 (sau `a8ba438`) trên `main` — đã deploy lên harptabs.pages.dev.
 
 ---
 
@@ -187,6 +187,17 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 - Bản tiếng Anh: ô "Xem cho đàn" ghi "✨ Best fit (auto)" thay cho "Auto-pick the best fit" (bị cắt chữ ở khổ 360px).
 - Vòng xoay tải trang đã kiểm ở mạng giả lập chậm: 0,15 giây chưa hiện, 0,6 giây hiện, mục điều hướng sáng đúng.
 - Không còn việc dở trong danh sách bàn giao; lần sau muốn làm thêm thì bắt đầu một đợt rà mới.
+
+### 6.7. Rà trang Thêm / Sửa bài, Nhập bài, Cài đặt ở 6 app (04/12)
+- Thêm bài: ô bàn phím tab chỉ áp kiểu nút cho nút con trực tiếp (`.keypad > button`) — trước đó cần đàn guitar, đàn tranh, bàn phím pianica trong thanh nút bị tô thành nút trắng, ô guitar không đọc được.
+- Ví dụ trong ô tab trống ghi theo đúng nhạc cụ đang chọn (câu "Happy birthday" chuyển bằng `rekeyBody`), không còn ví dụ số lỗ harmonica ở mọi app.
+- Nút "nhấn ↑" (đàn tranh) và "nắn ↑ / nắn ↓" (đàn bầu) chuyển từ trong phần "Cách ghi" ra thanh nút, cạnh `:2`. Câu "… này không có nốt đó" dùng `BRAND.noun`.
+- Sơ đồ đàn tranh có khung `.tranh-box` (`min-width: 0`): trong thanh nút flex / grid, 17–22 dây không còn đẩy cả trang rộng ra ngang (lỗi do đợt 6.5 thêm thẻ bọc).
+- Nhập bài → Dán tab ở 6 app không phải harmonica: tab dán vẫn là tab harmonica (trên mạng nhiều nhất), app nói rõ điều đó, có ô "Chuyển sang" (mặc định loại đàn trong Cài đặt) và lưu bài đã chuyển sang nhạc cụ của app. Tên trong menu Chia sẻ lấy từ `BRAND.short` (trước ghi cứng "Harp Tab" ở mọi app).
+- Bản tiếng Anh: 3 ví dụ nhiều dòng (dán hợp âm, dán tab) hiện chữ "\n" thay vì xuống dòng — đã sửa trong `i18n.en.ts`.
+- Máy tính: ô beat trên thanh phát rộng tới 17rem, đủ chỗ cho "Tự chọn theo bài (Valse 3/4)".
+- Đã rà Cài đặt và các thẻ Nhập bài khác (File nhạc, Quét nhạc, Bản thu) ở 6 app: không tràn ngang, không còn chữ riêng của harmonica.
+- Còn có thể làm: thanh Theo dõi (`.follow-bar`) mới một hàng, chưa xếp hai hàng như thanh phát / thanh Tự cuộn; các thẻ luyện tập ở trang Học dùng chung một biểu tượng.
 
 ---
 
