@@ -31,6 +31,7 @@ import { bestHarp, chordForOriginal, isOriginal, loadViewChoice, resolveChoice, 
 import type { TabFit } from '../lib/converter';
 import { Icon } from '../components/Icon';
 import { MoreMenu } from '../components/MoreMenu';
+import { downloadText, songToText } from '../lib/tabTxt';
 import { SongNotes } from '../components/SongNotes';
 import { useScrollHint } from '../components/useScrollHint';
 
@@ -512,6 +513,8 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
 
   const toggleFav = () => db.songs.update(song.id, { favorite: !song.favorite });
   const exportSong = () => downloadJson(exportOne(original), `${slugify(original.title)}.harptab.json`);
+  // file chữ để đọc / gửi: xuất đúng bản đang xem (kể cả khi đang "Xem cho đàn" khác)
+  const exportTxt = () => downloadText(songToText(song), `${slugify(song.title)}.txt`);
   // trình duyệt không cho chép tự động: hiện link để người dùng tự chép
   const [manualLink, setManualLink] = useState<string | null>(null);
   /** In / lưu PDF bằng hộp thoại in của máy; tên bài làm tên file PDF */
@@ -579,6 +582,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
             { icon: 'share', label: tx('Chia sẻ bài'), onSelect: share },
             { icon: 'print', label: tx('In / lưu PDF'), onSelect: printSong },
             { icon: 'download', label: tx('Xuất file bài'), onSelect: exportSong },
+            { icon: 'download', label: tx('Xuất file .txt'), onSelect: exportTxt },
             { icon: 'trash', label: confirmDel ? tx('Bấm lần nữa để xoá') : tx('Xoá bài'), onSelect: removeSong, danger: true, keepOpen: !confirmDel },
           ]} />
           <LangToggle inline />
