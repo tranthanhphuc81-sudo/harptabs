@@ -182,9 +182,11 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 - Ô nốt không có lời không còn thấp hơn các ô có lời vài px (`.nt-lyric` cao cố định) — thấy rõ ở tab guitar, áp dụng cho mọi app.
 - Bài mẫu "Thang âm blues — vị trí 2" ở app guitar / pianica / organ / tranh đổi tên **"Thang âm blues giọng Sol"** ("vị trí 2" là cách gọi riêng của kèn); máy đã có bài thì đổi theo một lần (`renameSamples()` trong `db.ts`, trừ khi người dùng đã tự sửa tên). App harmonica giữ tên cũ.
 
-### 6.6. Việc còn có thể làm tiếp (chưa làm)
-- Vòng xoay tải trang chưa thấy tận mắt (máy dev tải quá nhanh) — thử bằng DevTools → Network → Slow 3G.
-- Ảnh Google Play / landing chụp trước đợt 30/11 nên chưa có thanh Tự cuộn kiểu mới; chụp lại nếu muốn ảnh khớp app.
+### 6.6. Ảnh Google Play, trang giới thiệu, vòng xoay tải trang (04/12)
+- Chụp lại toàn bộ ảnh Google Play của 7 app (6 ảnh × tiếng Việt + tiếng Anh) và 21 × 2 ảnh trang giới thiệu, để có nút "Giai điệu", thanh Tự cuộn / Theo dõi kiểu mới, thanh điều hướng sáng đúng mục, số phím guitar không bị che. Script: `scripts/store-shots.mjs` (cách chạy ở đầu file).
+- Bản tiếng Anh: ô "Xem cho đàn" ghi "✨ Best fit (auto)" thay cho "Auto-pick the best fit" (bị cắt chữ ở khổ 360px).
+- Vòng xoay tải trang đã kiểm ở mạng giả lập chậm: 0,15 giây chưa hiện, 0,6 giây hiện, mục điều hướng sáng đúng.
+- Không còn việc dở trong danh sách bàn giao; lần sau muốn làm thêm thì bắt đầu một đợt rà mới.
 
 ---
 

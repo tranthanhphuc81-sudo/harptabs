@@ -1867,7 +1867,7 @@ export const EN: Record<string, string> = {
   "Đã lưu bản cho {0}": "Saved a version for {0}",
   "Xem bài cho {0} khác": "View the song for another {0}",
   "Xem cho {0}": "Tab for {0}",
-  "✨ Tự chọn hợp nhất": "✨ Auto-pick the best fit",
+  "✨ Tự chọn hợp nhất": "✨ Best fit (auto)",
   "Bản gốc ({0})": "Original ({0})",
   "Tông sáo": "Flute key",
   "Cách xếp tab": "Tab layout",
