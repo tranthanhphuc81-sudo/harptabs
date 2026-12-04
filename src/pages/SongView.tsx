@@ -516,7 +516,17 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
   // file chữ để đọc / gửi: xuất đúng bản đang xem (kể cả khi đang "Xem cho đàn" khác)
   const exportTxt = () => downloadText(songToText(song), `${slugify(song.title)}.txt`);
   // trình duyệt không cho chép tự động: hiện link để người dùng tự chép
-  const [manualLink, setManualLink] = useState<string | null>(null);
+  const [manualCopy, setManualCopy] = useState<{ kind: 'link' | 'tab'; text: string } | null>(null);
+  /** Chép tab (chữ, như file .txt) vào bộ nhớ tạm để dán vào tin nhắn / ghi chú; trình duyệt không cho thì hiện ô để tự chép */
+  const copyTab = async () => {
+    const text = songToText(song);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(tx('Đã chép tab — dán vào tin nhắn hoặc ghi chú'));
+    } catch {
+      setManualCopy({ kind: 'tab', text });
+    }
+  };
   /** In / lưu PDF bằng hộp thoại in của máy; tên bài làm tên file PDF */
   const printSong = () => {
     const prev = document.title;
@@ -535,7 +545,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
     const r = await shareSong(original);
     if (r.status === 'copied') toast(tx('Đã chép link bài — dán vào tin nhắn để gửi'));
     else if (r.status === 'too-long') toast(tx('Bài dài quá để gửi bằng link — dùng nút Xuất file rồi gửi file'));
-    else if (r.status === 'failed') setManualLink(`${r.text} ${r.url}`);
+    else if (r.status === 'failed') setManualCopy({ kind: 'link', text: `${r.text} ${r.url}` });
   };
   // xoá: bấm lần đầu để hỏi lại, bấm lần nữa trong 4 giây mới xoá
   const [confirmDel, setConfirmDel] = useState(false);
@@ -580,6 +590,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
           {/* việc ít dùng gom vào "⋯" để đầu trang gọn, tab hiện lên sớm hơn */}
           <MoreMenu label={tx('Thêm việc với bài')} items={[
             { icon: 'share', label: tx('Chia sẻ bài'), onSelect: share },
+            { icon: 'copy', label: tx('Chép tab'), onSelect: () => void copyTab() },
             { icon: 'print', label: tx('In / lưu PDF'), onSelect: printSong },
             { icon: 'download', label: tx('Xuất file bài'), onSelect: exportSong },
             { icon: 'download', label: tx('Xuất file .txt'), onSelect: exportTxt },
@@ -859,7 +870,7 @@ function SongPlayerView({ song, original, fit, view, choice, onChoice }: {
         />
       )}
 
-      {manualLink && <ShareLinkDialog text={manualLink} onClose={() => setManualLink(null)} />}
+      {manualCopy && <ManualCopyDialog {...manualCopy} onClose={() => setManualCopy(null)} />}
 
       {result && (
         <PracticeResult
@@ -987,17 +998,20 @@ function ScanPages({ scan, zoom, setZoom, songId }: { scan: SongScan; zoom: numb
   );
 }
 
-function ShareLinkDialog({ text, onClose }: { text: string; onClose: () => void }) {
+/** Trình duyệt không cho chép tự động: hiện nội dung để người dùng tự chọn và chép */
+function ManualCopyDialog({ kind, text, onClose }: { kind: 'link' | 'tab'; text: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { ref.current?.showModal?.(); area.current?.select(); }, []);
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="share-title">
-      <h2 id="share-title">{tx('Chép link bài')}</h2>
-      <p className="muted small">{tx('Máy này không mở được menu chia sẻ. Chọn hết nội dung dưới đây, chép rồi dán vào tin nhắn. Người nhận bấm link là mở được bài.')}</p>
-      <textarea ref={area} readOnly rows={4} value={text} onFocus={(e) => e.currentTarget.select()} aria-label={tx('Link bài')} />
+      <h2 id="share-title">{kind === 'tab' ? tx('Chép tab') : tx('Chép link bài')}</h2>
+      <p className="muted small">{kind === 'tab'
+        ? tx('Máy này không cho chép tự động. Chọn hết nội dung dưới đây, chép rồi dán vào tin nhắn hoặc ghi chú.')
+        : tx('Máy này không mở được menu chia sẻ. Chọn hết nội dung dưới đây, chép rồi dán vào tin nhắn. Người nhận bấm link là mở được bài.')}</p>
+      <textarea ref={area} readOnly rows={kind === 'tab' ? 12 : 4} value={text} onFocus={(e) => e.currentTarget.select()} aria-label={kind === 'tab' ? tx('Tab') : tx('Link bài')} />
       <div className="row gap end">
-        <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>Xong</button>
+        <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>{tx('Xong')}</button>
       </div>
     </dialog>
   );

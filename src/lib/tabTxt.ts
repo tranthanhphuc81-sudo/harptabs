@@ -2,6 +2,7 @@
  * Xuất bài ra file văn bản (.txt) để đọc / in / gửi bằng bất kỳ app nào:
  * đầu file là tên bài, nhạc cụ, nhịp; thân là tab đúng như lưu trong app (dán lại vào "Nhập bài → Dán tab" được);
  * cuối là ghi chú của bài và một dòng giải thích ký hiệu thời lượng.
+ * Cùng nội dung dùng cho nút "Chép tab" (chép vào bộ nhớ tạm, không có BOM).
  */
 import type { Song } from './types';
 import { harpName, harpTypeOf, isChromatic, isFingered, isFretted, isTremolo } from './harp';
@@ -40,12 +41,18 @@ export function songToText(song: Song): string {
     if (legend.length) out.push(`${tx('Ký hiệu')}: ${legend.join(', ')}`);
   }
   out.push(`${BRAND.name} · ${BRAND.url}`);
-  // BOM để Notepad / app đọc file cũ nhận đúng tiếng Việt có dấu; xuống dòng kiểu Windows cho Notepad đời cũ
-  return '\uFEFF' + `${out.join('\n')}\n`.replace(/\n/g, '\r\n');
+  return `${out.join('\n')}\n`;
+}
+
+const BOM = String.fromCharCode(0xfeff);
+
+/** Nội dung file .txt: BOM để Notepad / app đọc file cũ nhận đúng tiếng Việt có dấu; xuống dòng kiểu Windows cho Notepad đời cũ */
+export function txtFileContent(text: string): string {
+  return BOM + text.replace(/\r?\n/g, '\r\n');
 }
 
 export function downloadText(text: string, filename: string) {
-  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const blob = new Blob([txtFileContent(text)], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

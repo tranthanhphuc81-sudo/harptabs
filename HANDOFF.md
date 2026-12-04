@@ -199,10 +199,12 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 - Đã rà Cài đặt và các thẻ Nhập bài khác (File nhạc, Quét nhạc, Bản thu) ở 6 app: không tràn ngang, không còn chữ riêng của harmonica.
 - Còn có thể làm: thanh Theo dõi (`.follow-bar`) mới một hàng, chưa xếp hai hàng như thanh phát / thanh Tự cuộn; các thẻ luyện tập ở trang Học dùng chung một biểu tượng.
 
-### 6.8. Xuất file .txt (04/12)
+### 6.8. Xuất file .txt, chép tab (04/12)
 - Trang bài → "⋯" → **Xuất file .txt** (cả 7 app): `lib/tabTxt.ts` (`songToText`, `downloadText`). File gồm tên bài, tác giả, dòng nhạc cụ · vị trí · giọng · nhịp · bpm · capo, rồi tab đúng như lưu trong `body` (bài lời + hợp âm thì xuất `sheet`), ghi chú của bài, và chú thích những ký hiệu có trong bài (`:2`, `r`, `3.0` của guitar, `-4` của kèn diatonic).
 - Xuất bản **đang xem** (`song`, kể cả khi chọn "Xem cho đàn" khác), không phải `original`. Tên đoạn / tên bài / ghi chú của bài mẫu dịch qua `tl()` như trên màn hình.
-- File có BOM UTF-8 và xuống dòng CRLF để Notepad đời cũ hiện đúng tiếng Việt. Phần tab dán lại vào "Nhập bài → Dán tab" vẫn đọc được (có test).
+- File có BOM UTF-8 và xuống dòng CRLF (`txtFileContent`) để Notepad đời cũ hiện đúng tiếng Việt. Phần tab dán lại vào "Nhập bài → Dán tab" vẫn đọc được (có test).
+- "⋯" → **Chép tab**: chép đúng nội dung đó (không BOM, xuống dòng `
+`) vào bộ nhớ tạm. Trình duyệt từ chối thì hiện hộp `ManualCopyDialog` (dùng chung với "Chép link bài" khi không chia sẻ được) để người dùng tự chọn và chép.
 
 ---
 

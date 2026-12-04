@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankSong } from './db';
-import { songToText } from './tabTxt';
+import { songToText, txtFileContent } from './tabTxt';
 import { parseTab } from './tabText';
 
 const song = blankSong({
@@ -8,13 +8,24 @@ const song = blankSong({
   body: '# Đoạn 1\r\n4 -4:2 5:0.5 r\r\nĐêm đông lạnh\r\n\r\n', notes: 'Thổi chậm',
 });
 const BOM = String.fromCharCode(0xfeff);
-const lines = (s: string) => s.replace(BOM, '').split('\r\n');
+const lines = (s: string) => s.split('\n');
 
-describe('xuất file .txt', () => {
-  it('đầu file có tên bài, tác giả, nhạc cụ, nhịp, tempo; rồi tab, ghi chú, chú thích ký hiệu', () => {
+describe('xuất file .txt / chép tab', () => {
+  it('file .txt có BOM (Notepad nhận đúng tiếng Việt) và xuống dòng kiểu Windows cả trong tab', () => {
+    const file = txtFileContent(songToText(song));
+    expect(file.startsWith(BOM)).toBe(true);
+    expect(file.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+    expect(file.slice(1).split('\r\n')).toEqual(lines(songToText(song)));
+  });
+
+  it('chữ chép vào bộ nhớ tạm: không BOM, không \\r', () => {
     const txt = songToText(song);
-    expect(txt.startsWith(BOM)).toBe(true); // Notepad nhận đúng tiếng Việt
-    expect(txt.replace(/\r\n/g, '')).not.toContain('\n'); // xuống dòng kiểu Windows cả trong tab
+    expect(txt.startsWith(BOM)).toBe(false);
+    expect(txt).not.toContain('\r');
+  });
+
+  it('đầu có tên bài, tác giả, nhạc cụ, nhịp, tempo; rồi tab, ghi chú, chú thích ký hiệu', () => {
+    const txt = songToText(song);
     expect(lines(txt)).toEqual([
       'Đêm đông',
       'Nguyễn Văn Thương',

@@ -32,6 +32,7 @@ const PATHS: Record<string, string> = {
   // dòng chữ trôi xuống: nút Tự cuộn (khác hẳn nút ▶ phát nhạc)
   scrollDown: 'M3.5 6h9M3.5 11h9M3.5 16h5.5M18 4.5v14M14.5 15l3.5 3.5 3.5-3.5',
   pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
+  copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
 };
 
 export function Icon({ name, size = 22, filled = false, label }: { name: keyof typeof PATHS | string; size?: number; filled?: boolean; label?: string }) {
