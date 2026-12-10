@@ -158,6 +158,50 @@ function whistle(notes: [number, number][], bpm: number, sr: number, seed = 1, u
   return out;
 }
 
+/**
+ * Huýt sáo "người thật": hơi thổi không đều (âm lượng lên xuống chậm, có lúc tụt hẳn 30–60 ms), tiếng tắt
+ * thoáng qua chỉ còn tiếng gió (20–50 ms, 1–2 lần mỗi giây), vào nốt hơi thấp rồi trượt lên, cao độ trôi ±25 cent.
+ * Các nốt cùng cao độ liền nhau vẫn ngắt hơi rõ (≥ 60 ms gần như lặng) như khi huýt thật.
+ */
+function realWhistle(notes: [number, number][], bpm: number, sr: number, seed = 1, up = 24) {
+  let rnd = seed;
+  const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  const spb = 60 / bpm;
+  const total = notes.reduce((t, [, b]) => t + b * spb * 1.1, 0.5) + 1;
+  const out = new Float32Array(Math.ceil(total * sr));
+  let t = 0.4;
+  for (const [midi, beats] of notes) {
+    const len = beats * spb * (0.95 + 0.1 * rand());
+    const f0 = 440 * 2 ** ((midi + up - 69) / 12);
+    const gap = Math.max(0.06, len * 0.12);
+    const n0 = Math.floor(t * sr), n1 = Math.floor((t + len - gap) * sr);
+    let ph = 0, amp = 0.8, drift = 0, breakLeft = 0, dipLeft = 0;
+    for (let i = n0; i < n1 && i < out.length; i++) {
+      const tt = (i - n0) / sr, rel = (n1 - i) / sr;
+      if (i % 64 === 0) {
+        amp = Math.min(1, Math.max(0.35, amp + (rand() - 0.5) * 0.08));
+        drift = Math.max(-0.25, Math.min(0.25, drift + (rand() - 0.5) * 0.03));
+        if (breakLeft <= 0 && dipLeft <= 0 && tt > 0.06 && rel > 0.06) {
+          const r = rand();
+          if (r < 1.5 * 64 / sr) breakLeft = Math.floor((0.02 + 0.03 * rand()) * sr);
+          else if (r < 3 * 64 / sr) dipLeft = Math.floor((0.03 + 0.03 * rand()) * sr);
+        }
+      }
+      const scoop = tt < 0.05 ? -1.2 * (1 - tt / 0.05) : 0;
+      const semis = scoop + drift + 0.15 * Math.sin(2 * Math.PI * 5 * tt);
+      ph += (2 * Math.PI * f0 * 2 ** (semis / 12)) / sr;
+      const env = Math.min(1, tt / 0.03) * Math.min(1, rel / 0.03);
+      let tone = amp;
+      if (breakLeft > 0) { tone = 0.03; breakLeft--; }
+      else if (dipLeft > 0) { tone *= 0.3; dipLeft--; }
+      out[i] += 0.25 * env * (tone * Math.sin(ph) + 0.12 * (rand() - 0.5));
+    }
+    t += len;
+  }
+  for (let i = 0; i < out.length; i++) out[i] += (rand() - 0.5) * 0.006;
+  return out;
+}
+
 describe('bản thu huýt sáo → tab', () => {
   it('dò đủ nốt, đúng cao độ, hạ về đúng quãng tám (Ode to Joy huýt cao hai quãng tám, có tạp âm)', () => {
     for (const sr of [22050, 44100, 48000]) {
@@ -189,6 +233,23 @@ describe('bản thu huýt sáo → tab', () => {
     const clean = whistle([[60, 16]], 60, sr, 9, 24, false);
     for (let i = 0; i < noise.length; i++) noise[i] -= clean[i];
     expect(detectNotes(noise, sr, 'whistle')).toEqual([]);
+  });
+
+  it('hơi huýt chập chờn (tắt thoáng qua, lúc to lúc nhỏ) không làm một nốt vỡ thành nhiều mẩu', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const notes = detectNotes(realWhistle(ODE, 96, 44100, seed), 44100, 'whistle');
+      expect(notes.map((n) => n.midi), `seed ${seed}`).toEqual(ODE.map(([m]) => m));
+    }
+    const b = detectNotes(realWhistle(BIRTHDAY, 110, 48000, 6, 12), 48000, 'whistle');
+    expect(b.map((n) => n.midi)).toEqual(BIRTHDAY.map(([m]) => m));
+  });
+
+  it('nốt lặp nhanh có ngắt hơi thật vẫn tách đủ (8 móc đơn cùng cao độ, 120 bpm)', () => {
+    const mel: [number, number][] = [[64, 0.5], [64, 0.5], [64, 0.5], [64, 0.5], [67, 0.5], [67, 0.5], [67, 0.5], [67, 0.5], [65, 2]];
+    for (const seed of [1, 2, 3]) {
+      const notes = detectNotes(realWhistle(mel, 120, 44100, seed), 44100, 'whistle');
+      expect(notes.map((n) => n.midi), `seed ${seed}`).toEqual(mel.map(([m]) => m));
+    }
   });
 
   it('ra tab chơi được', () => {

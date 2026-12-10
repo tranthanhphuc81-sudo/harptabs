@@ -6,12 +6,15 @@
  *  1. lọc bỏ tần số thấp (lọc thông cao bậc 4, cắt ~450 Hz) trước khi dò → tiếng ồn nền và giọng nói gần như mất hẳn
  *  2. chỉ tìm cao độ trong tầm 450–4200 Hz (tầm giọng hát / kèn của trackPitch là 70–1200 Hz → huýt sáo lọt ra ngoài)
  *  3. đòi âm thật "sạch" (YIN clarity ≥ 0.8, chế độ hát là 0.6): tiếng lạ không đủ trong thì bỏ qua, không thành nốt
+ *  4. tách nốt theo kiểu huýt sáo (segmentWhistle): hơi huýt không đều — tiếng tắt thoáng qua chỉ còn tiếng gió,
+ *     âm lượng chập chờn — không được cắt một nốt thành nhiều mẩu (lỗi "cà lăm"); chỉ chỗ ngắt hơi thật (gần như
+ *     lặng hẳn) mới tách hai nốt cùng cao độ
  * Huýt sáo thường cao hơn nốt định chơi một quãng tám trở lên → whistleOctaveShift hạ cả bài về tầm giữa.
  * Không phụ thuộc DOM (test được trong Node).
  */
 import { yin } from '../audio/pitch';
 import { hzToMidiFloat } from './harp';
-import { HOP_SEC, PitchFrame } from './audioAlign';
+import { AudioNote, HOP_SEC, PitchFrame, segmentNotes } from './audioAlign';
 
 export const WHISTLE_MIN_HZ = 450;
 export const WHISTLE_MAX_HZ = 4200;
@@ -74,6 +77,35 @@ export function trackWhistle(samples: Float32Array, sampleRate: number): PitchFr
     if (near < 2) frames[i].midi = null;
   }
   return frames;
+}
+
+/**
+ * Tách nốt từ khung cao độ huýt sáo. Khác segmentNotes (hát / thổi kèn) ở hai chỗ:
+ *  - khoảng mất tiếng ngắn (≤ 120 ms) giữa hai khung cùng cao độ mà vẫn còn tiếng gió (≥ 4 lần nền lặng của
+ *    bản thu) là hơi huýt chập chờn → nối liền; ngắt hơi thật thì gần như lặng hẳn → vẫn tách
+ *  - âm lượng tụt rồi lên lại chỉ tính là huýt lại nốt mới khi tụt gần như lặng (< 8% đỉnh), không phải 45% như khi
+ *    hát: hơi huýt chập chờn hay tụt tới 15–30% rồi lên lại, còn huýt lại nốt mới thì gần như luôn ngắt hơi
+ */
+export function segmentWhistle(frames: PitchFrame[]): AudioNote[] {
+  if (!frames.length) return [];
+  const rms = frames.map((f) => f.rms).sort((a, b) => a - b);
+  // (bản thu có đoạn lặng tuyệt đối ở đầu / cuối thì nền = 0 → chặn dưới để chỗ ngắt hơi thật không bị nối)
+  const floor = Math.max(rms[Math.floor(rms.length * 0.1)], rms[rms.length - 1] * 0.005, 1e-4);
+  const fr = frames.map((f) => ({ ...f }));
+  for (let i = 0; i < fr.length; i++) {
+    if (fr[i].midi !== null || i === 0 || fr[i - 1].midi === null) continue;
+    let j = i;
+    while (j < fr.length && fr[j].midi === null) j++;
+    if (j >= fr.length) break;
+    const a = fr[i - 1], b = fr[j], len = j - i;
+    const minRms = Math.min(...fr.slice(i, j).map((f) => f.rms));
+    if (Math.abs(a.midi! - b.midi!) < 0.7 && (len <= 3 || (len <= 12 && minRms >= floor * 4))) {
+      // lấp chỗ hổng: giữ cao độ và âm lượng của khung trước để không bị tính là ngắt hơi / huýt lại
+      for (let k = i; k < j; k++) fr[k] = { t: fr[k].t, midi: a.midi! + ((b.midi! - a.midi!) * (k - i + 1)) / (len + 1), rms: Math.max(fr[k].rms, Math.min(a.rms, b.rms)) };
+    }
+    i = j;
+  }
+  return segmentNotes(fr, { dip: 0.08, rise: 4 });
 }
 
 /** Số nửa cung (bội của 12, ≤ 0) để đưa trung vị cao độ bài huýt sáo về gần A4 (MIDI 69) */

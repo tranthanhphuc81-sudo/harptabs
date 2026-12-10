@@ -15,7 +15,7 @@ import { AudioNote, segmentNotes, trackPitch } from './audioAlign';
 import { trackMelodyInMix } from './melodyMix';
 import { MelNote, toTranscription } from './musicFile';
 import { t as tx } from './i18n';
-import { trackWhistle, whistleOctaveShift } from './whistle';
+import { segmentWhistle, trackWhistle, whistleOctaveShift } from './whistle';
 
 /** solo: một giọng (tự hát, ngân nga, thổi kèn); whistle: tự huýt sáo (lọc tạp âm mạnh); mix: bài hát gốc có nhạc đệm */
 export type RecordingKind = 'solo' | 'whistle' | 'mix';
@@ -28,7 +28,7 @@ const MIN_NOTE_SEC = 0.07;
 export function detectNotes(samples: Float32Array, sampleRate: number, kind: RecordingKind): DetectedNote[] {
   if (kind === 'whistle') {
     // huýt sáo cao hơn nốt định chơi một quãng tám trở lên → hạ cả bài về tầm giữa trước khi lọc tầm
-    const notes = segmentNotes(trackWhistle(samples, sampleRate));
+    const notes = segmentWhistle(trackWhistle(samples, sampleRate));
     const shift = whistleOctaveShift(notes.map((n) => n.midi));
     return cleanNotes(notes.map((n) => ({ ...n, midi: n.midi + shift })));
   }

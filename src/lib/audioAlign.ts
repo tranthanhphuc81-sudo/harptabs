@@ -71,7 +71,7 @@ const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[
  * Tách nốt: đoạn có cao độ liền, ổn định. Nốt mới khi cao độ đổi ≥ 0.7 nửa cung (giữ ≥ 3 khung), khi lặng,
  * hoặc khi thổi / hát lại cùng một nốt (âm lượng tụt rồi lên lại).
  */
-export function segmentNotes(frames: PitchFrame[]): AudioNote[] {
+export function segmentNotes(frames: PitchFrame[], reattack = { dip: 0.45, rise: 1.8 }): AudioNote[] {
   const out: AudioNote[] = [];
   let cur: { i0: number; ms: number[]; peak: number; dip: number } | null = null;
   const close = (i1: number) => {
@@ -95,9 +95,9 @@ export function segmentNotes(frames: PitchFrame[]): AudioNote[] {
       continue;
     }
     pending = 0;
-    // thổi / hát lại cùng nốt: âm lượng tụt dưới 45% đỉnh rồi bật lên lại ≥ 1.8 lần chỗ trũng
+    // thổi / hát lại cùng nốt: âm lượng tụt dưới 45% đỉnh rồi bật lên lại ≥ 1.8 lần chỗ trũng (mặc định)
     cur.dip = Math.min(cur.dip, f.rms);
-    if (cur.dip < cur.peak * 0.45 && f.rms > cur.dip * 1.8 && f.rms > cur.peak * 0.6 && i - cur.i0 >= 8) {
+    if (cur.dip < cur.peak * reattack.dip && f.rms > cur.dip * reattack.rise && f.rms > cur.peak * 0.6 && i - cur.i0 >= 8) {
       close(i);
       cur = { i0: i, ms: [f.midi], peak: f.rms, dip: Infinity };
       continue;
