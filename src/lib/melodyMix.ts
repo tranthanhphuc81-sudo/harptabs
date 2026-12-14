@@ -170,21 +170,61 @@ export function trackMelodyInMix(samples: Float32Array, sampleRate: number): Pit
   const typical = sorted.length ? sorted[Math.floor(sorted.length * 0.6)] : 0;
   const eSorted = [...energy].sort((a, b) => a - b);
   const quiet = eSorted[Math.floor(eSorted.length * 0.1)] * 2 + eSorted[Math.floor(eSorted.length * 0.95)] * 0.03;
-  return Array.from(path, (i, t) => {
-    const voiced = i >= 0 && chosen[t] >= typical * 0.35 && energy[t] > quiet;
+  // nốt đang ngân vẫn tính là có giai điệu khi độ nổi tương đối tụt vì nhạc đệm vừa vang lên (hợp âm gảy, trống), hay
+  // khi âm lượng cả bài thoáng xuống dưới ngưỡng lặng (đoạn hát nhỏ: âm lượng chung chập chờn quanh ngưỡng → nốt bị
+  // ngắt vụn) — miễn là vẫn cùng cao độ (±½ cung) và độ to của chính giọng hát không tụt quá nửa so với lúc còn rõ
+  let anchor = -1, anchorLevel = 0;
+  const frames: PitchFrame[] = [];
+  for (let t = 0; t < T; t++) {
+    const i = path[t];
     // rms = độ to của riêng giai điệu (độ nổi tuyệt đối, bình phương để về thang biên độ), không phải của cả bài:
     // tiếng trống / bè trầm làm âm lượng cả bài nhảy theo phách → trước đây một nốt ngân bị cắt ở mỗi tiếng trống
     const level = i >= 0 ? (chosen[t] * scale[t]) ** 2 : 0;
-    return { t: (t * HOP + N / 2) / SR, midi: voiced ? midiOfBin(cands[t][i].b) : null, rms: level };
-  });
+    let voiced = i >= 0 && energy[t] > quiet && chosen[t] >= typical * 0.35;
+    if (voiced) { anchor = cands[t][i].b; anchorLevel = level; }
+    else if (i >= 0 && anchor >= 0 && frames[t - 1]?.midi != null && Math.abs(cands[t][i].b - anchor) <= 5 && level >= anchorLevel * 0.5) voiced = true;
+    else anchor = -1;
+    frames.push({ t: (t * HOP + N / 2) / SR, midi: voiced ? midiOfBin(cands[t][i].b) : null, rms: level });
+  }
+  return frames;
 }
 
 /**
- * Tách nốt từ khung của trackMelodyInMix. Âm lượng ở đây là độ to của riêng giai điệu, nhưng vẫn chập chờn hơn
- * bản thu một giọng (giọng hát to nhỏ, đổi nguyên âm, nhạc đệm che bớt hoạ âm) → chỉ tính là hát lại nốt mới khi
- * tụt dưới 25% đỉnh rồi lên lại ≥ 3 lần (bản thu một giọng: 45% / 1.8) — tránh một nốt ngân vỡ thành nhiều nốt
- * cùng cao độ (lỗi "cà lăm"); nốt lặp thật có ngắt giữa hai tiếng nên vẫn tách.
+ * Tách nốt từ khung của trackMelodyInMix.
+ *  1. Âm lượng ở đây là độ to của riêng giai điệu, nhưng vẫn chập chờn hơn bản thu một giọng (giọng hát to nhỏ,
+ *     đổi nguyên âm, nhạc đệm che bớt hoạ âm) → chỉ tính là hát lại nốt mới khi tụt dưới 25% đỉnh rồi lên lại ≥ 3 lần
+ *     (bản thu một giọng: 45% / 1.8) — tránh một nốt ngân vỡ thành nhiều nốt cùng cao độ (lỗi "cà lăm"); nốt lặp
+ *     thật có ngắt giữa hai tiếng nên vẫn tách.
+ *  2. Bỏ nốt lạc của nhạc đệm: lúc giọng nghỉ (cuối nốt, chỗ nghỉ giữa câu, nhạc dạo sát chỗ hát) đường giai điệu
+ *     bám sang hợp âm / bè trầm. Nốt đó nhỏ hẳn so với giọng hát quanh đó (thường 5–30%, nốt hát thật 85–120%)
+ *     → bỏ nốt nhỏ hơn 30% mức giọng hát trong ±6 giây; so tại chỗ để bài có đoạn hát nhỏ / đoạn hát to vẫn giữ đủ.
+ *     Nhạc dạo dài, xa chỗ hát thì không có gì để so → giữ (trừ khi nhỏ hơn 8% mức chung cả bài).
  */
 export function segmentMix(frames: PitchFrame[]): AudioNote[] {
-  return segmentNotes(frames, { dip: 0.25, rise: 3 });
+  const notes = segmentNotes(frames, { dip: 0.25, rise: 3 });
+  if (notes.length < 2) return notes;
+  // độ to mỗi nốt: trung vị độ to các khung có giai điệu nằm trong nốt
+  let k = 0;
+  const level = notes.map((n) => {
+    while (k < frames.length && frames[k].t < n.start) k++;
+    const v: number[] = [];
+    for (let j = k; j < frames.length && frames[j].t < n.end; j++) if (frames[j].midi !== null) v.push(frames[j].rms);
+    v.sort((a, b) => a - b);
+    return v.length ? v[v.length >> 1] : 0;
+  });
+  // mức giọng hát = phân vị 80 (theo thời lượng) của độ to các nốt: nốt hát nhiều và to hơn nốt lạc
+  const ref = (idx: number[]) => {
+    const v = idx.map((i) => ({ l: level[i], d: notes[i].end - notes[i].start })).sort((a, b) => a.l - b.l);
+    const total = v.reduce((s, x) => s + x.d, 0);
+    let acc = 0;
+    for (const x of v) { acc += x.d; if (acc >= total * 0.8) return x.l; }
+    return v[v.length - 1].l;
+  };
+  const all = notes.map((_, i) => i);
+  const global = ref(all);
+  const mid = (n: AudioNote) => (n.start + n.end) / 2;
+  return notes.filter((n, i) => {
+    const near = all.filter((j) => Math.abs(mid(notes[j]) - mid(n)) <= 6);
+    return level[i] >= 0.3 * ref(near) && level[i] >= 0.08 * global;
+  });
 }

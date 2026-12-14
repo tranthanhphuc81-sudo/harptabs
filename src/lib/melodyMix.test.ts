@@ -8,9 +8,9 @@ const SR = 44100;
 /**
  * bài hát giả lập: giọng hát (rung, nhiều hoạ âm) + hợp âm tắt dần + bè trầm + tiếng trống, có nhạc dạo.
  * drums: thêm trống cái mỗi phách + trống lẫy phách 2, 4 (âm lượng cả bài nhảy theo phách);
- * swell: giọng hát to nhỏ trong lúc ngân (0..1, độ sâu)
+ * swell: giọng hát to nhỏ trong lúc ngân (0..1, độ sâu); voice: độ to giọng hát theo từng nốt (đoạn hát nhỏ / to)
  */
-function song(mel: [number, number][], acc = 0.8, bpm = 92, drums = 0, swell = 0) {
+function song(mel: [number, number][], acc = 0.8, bpm = 92, drums = 0, swell = 0, voice: (i: number) => number = () => 1) {
   let rnd = 7;
   const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
   const spb = 60 / bpm, intro = 4;
@@ -45,14 +45,14 @@ function song(mel: [number, number][], acc = 0.8, bpm = 92, drums = 0, swell = 0
       if (b % 2) for (let i = Math.floor(bt * SR), k = 0; k < 0.12 * SR; i++, k++) out[i] += drums * 0.5 * Math.exp((-k / SR) * 25) * (rand() - 0.5);
     }
   }
-  mel.forEach(([m, b], i) => { if (m > 0) tone(starts[i], b * spb * 0.9, m, 0.22, [1, 0.7, 0.5, 0.35, 0.25, 0.15], 0.012, 0.3, swell); });
+  mel.forEach(([m, b], i) => { if (m > 0) tone(starts[i], b * spb * 0.9, m, 0.22 * voice(i), [1, 0.7, 0.5, 0.35, 0.25, 0.15], 0.012, 0.3, swell); });
   return out;
 }
 
-/** nốt dò được trong phần hát (bỏ đoạn nhạc dạo 4 phách), qua đúng đường đi của Nhập bài → Bản thu */
-function sung(mel: [number, number][], bpm: number, drums: number, swell: number) {
-  const from = 0.3 + (4 * 60) / bpm - 0.1;
-  return detectNotes(song(mel, 0.8, bpm, drums, swell), SR, 'mix').filter((n) => n.start >= from).map((n) => n.midi);
+/** nốt dò được qua đúng đường đi của Nhập bài → Bản thu; afterIntro: chỉ lấy phần hát (bỏ đoạn nhạc dạo 4 phách) */
+function sung(mel: [number, number][], bpm: number, drums: number, swell: number, voice?: (i: number) => number, afterIntro = true) {
+  const from = afterIntro ? 0.3 + (4 * 60) / bpm - 0.1 : 0;
+  return detectNotes(song(mel, 0.8, bpm, drums, swell, voice), SR, 'mix').filter((n) => n.start >= from).map((n) => n.midi);
 }
 
 const MEL: [number, number][] = [
@@ -81,15 +81,32 @@ describe('dò giai điệu trong bài hát có nhạc đệm', () => {
 
   it('nốt ngân dài không vỡ thành nhiều nốt cùng cao độ dù có trống theo phách và giọng to nhỏ', () => {
     const long: [number, number][] = [[67, 3], [64, 3], [65, 4], [62, 2], [60, 4]];
-    const got = sung(long, 92, 0.6, 0);
-    expect(got.filter((m, i) => i > 0 && m === got[i - 1]), got.join(' ')).toEqual([]);
-    // (lúc giọng vừa dứt, máy có thể bắt sang hợp âm đệm một thoáng — không phải lỗi đang kiểm ở đây)
-    expect(got.filter((m) => long.some(([w]) => w === m))).toEqual(long.map(([m]) => m));
+    expect(sung(long, 92, 0.6, 0)).toEqual(long.map(([m]) => m));
     expect(sung(MEL, 92, 0.6, 0.6)).toEqual(MEL.map(([m]) => m));
   });
 
   it('nốt lặp lại thật (hát lại cùng cao độ) vẫn tách đủ', () => {
     const rep: [number, number][] = [[60, 0.5], [60, 0.5], [62, 1], [60, 1], [65, 1], [64, 2], [67, 0.5], [67, 0.5], [67, 0.5], [67, 0.5], [67, 1], [67, 1], [65, 2]];
     expect(sung(rep, 92, 0.6, 0.4)).toEqual(rep.map(([m]) => m));
+  });
+
+  // có chỗ nghỉ giữa câu (0 = nghỉ): lúc giọng nghỉ, đường giai điệu dễ bám sang hợp âm / bè trầm
+  const REST: [number, number][] = [[67, 1], [0, 1], [64, 1], [0, 1], [65, 2], [0, 2], [62, 1], [60, 1], [0, 1], [69, 2], [0, 1], [67, 3]];
+  const restWant = REST.filter(([m]) => m > 0).map(([m]) => m);
+
+  it('không ra nốt lạc của nhạc đệm: lúc giọng vừa dứt, chỗ nghỉ giữa câu, nhạc dạo sát chỗ hát', () => {
+    expect(sung(REST, 92, 0.6, 0.3, undefined, false)).toEqual(restWant);
+    expect(sung(REST, 130, 0.6, 0.3, undefined, false)).toEqual(restWant);
+    expect(sung(MEL, 92, 0.6, 0.6, undefined, false)).toEqual(MEL.map(([m]) => m));
+  });
+
+  it('đoạn hát nhỏ rồi đoạn hát to: không bỏ nhầm nốt hát nhỏ, nốt ngân không bị ngắt vụn', () => {
+    const quietFirstHalf = (n: number) => (i: number) => (i < n / 2 ? 0.4 : 1);
+    expect(sung(MEL, 92, 0.6, 0.3, quietFirstHalf(MEL.length))).toEqual(MEL.map(([m]) => m));
+    const twice = [...REST, ...REST];
+    const got = sung(twice, 92, 0.6, 0.3, quietFirstHalf(twice.length));
+    // nốt ngân bị ngắt vụn sẽ thành thừa nốt cùng cao độ → sai ngay ở đây. (Giọng chỉ to ngang một nốt hợp âm đệm
+    // thì còn có thể lọt nốt lạc khác cao độ — chỉ đòi đủ nốt hát, đúng thứ tự, không thừa nốt nào của giai điệu.)
+    expect(got.filter((m) => twice.some(([w]) => w === m)), got.join(' ')).toEqual([...restWant, ...restWant]);
   });
 });
