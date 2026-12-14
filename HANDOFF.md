@@ -160,6 +160,7 @@ File `src/appConfig.ts` xuất các cờ Boolean (`IS_GUITAR_APP`, `IS_ORGAN_APP
 
 ### 6.3. Nhập bài và trang bài hát (29–30/11)
 - Nhập bài → Bản thu có chế độ **Huýt sáo**: lọc âm trầm, chỉ nghe vùng tiếng huýt, hạ quãng tám tự động (`82c3af3`).
+- Chế độ **Bài hát gốc (MP3)** hết "cà lăm" (14/12): trước đây âm lượng dùng để nhận ra chỗ hát lại nốt mới là âm lượng cả bài (gồm trống), nên một nốt ngân bị cắt ở mỗi tiếng trống. Giờ `trackMelodyInMix` trả `rms` = độ to của riêng giai điệu, và tách nốt bằng `segmentMix` (`src/lib/melodyMix.ts`, ngưỡng hát lại 25% / ×3 thay vì 45% / ×1.8). Test trong `melodyMix.test.ts` có trống theo phách, giọng to nhỏ và nốt lặp thật. Còn tồn: lúc giọng vừa dứt, máy đôi khi bắt sang hợp âm đệm thành một nốt lạc ngắn; đoạn nhạc dạo vẫn ra nốt của nhạc đệm.
 - Nút "Giai điệu" hiện cả khi thanh phát thu gọn (hàng nhỏ trên nút Phát); tắt thì chỉ còn đệm, nốt vẫn sáng và tab vẫn cuộn (`410d152`).
 - Số phím guitar / ukulele không còn bị che trong ô nốt (`50fdbe8`).
 - GitHub Actions nâng lên bản chạy Node.js 24 (`7d4e7df`); Node build app vẫn là 22.

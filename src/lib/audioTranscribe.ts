@@ -3,7 +3,7 @@
  * rồi đưa về cùng dạng với kết quả đọc file MIDI để xếp tab (lib/ai.ts → aiToTab).
  *
  *  1. detectNotes (chạy trong worker): cao độ theo thời gian (YIN cho bản thu một giọng, melodyMix cho
- *     bài có nhạc đệm) → tách nốt (audioAlign.segmentNotes) → bỏ nốt quá ngắn / ngoài tầm.
+ *     bài có nhạc đệm) → tách nốt (audioAlign.segmentNotes / melodyMix.segmentMix) → bỏ nốt quá ngắn / ngoài tầm.
  *  2. estimateTempo: thử từng tempo, chọn tempo mà điểm bắt đầu các nốt rơi khít lưới phách / nửa phách nhất
  *     (có ưu tiên nhẹ cho tempo phổ thông để khỏi chọn gấp đôi / một nửa).
  *  3. quantizeNotes: làm tròn đầu / cuối nốt theo lưới, nối liền chỗ ngắt hơi ngắn, chọn chỗ đặt vạch nhịp
@@ -12,7 +12,7 @@
  */
 import type { AiTranscription } from '../../shared/ai';
 import { AudioNote, segmentNotes, trackPitch } from './audioAlign';
-import { trackMelodyInMix } from './melodyMix';
+import { segmentMix, trackMelodyInMix } from './melodyMix';
 import { MelNote, toTranscription } from './musicFile';
 import { t as tx } from './i18n';
 import { segmentWhistle, trackWhistle, whistleOctaveShift } from './whistle';
@@ -32,8 +32,8 @@ export function detectNotes(samples: Float32Array, sampleRate: number, kind: Rec
     const shift = whistleOctaveShift(notes.map((n) => n.midi));
     return cleanNotes(notes.map((n) => ({ ...n, midi: n.midi + shift })));
   }
-  const frames = kind === 'mix' ? trackMelodyInMix(samples, sampleRate) : trackPitch(samples, sampleRate);
-  return cleanNotes(segmentNotes(frames));
+  if (kind === 'mix') return cleanNotes(segmentMix(trackMelodyInMix(samples, sampleRate)));
+  return cleanNotes(segmentNotes(trackPitch(samples, sampleRate)));
 }
 
 export function cleanNotes(notes: AudioNote[]): DetectedNote[] {

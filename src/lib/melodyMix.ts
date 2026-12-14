@@ -4,10 +4,10 @@
  *  2. "độ nổi" của từng cao độ = tổng năng lượng ở các hoạ âm của nó (giọng hát nhiều hoạ âm đều nhau);
  *     dải giọng hát được ưu tiên, bè trầm / tiếng trống bị hạ
  *  3. bám theo đường nổi nhất qua thời gian (Viterbi), phạt nhảy xa; đoạn không có giai điệu rõ → lặng
- * Kết quả cùng dạng với trackPitch (bản thu một giọng) để dùng lại bước tách nốt và đối chiếu.
+ * Kết quả cùng dạng với trackPitch (bản thu một giọng) để dùng lại bước tách nốt (segmentMix) và đối chiếu.
  * Chỉ để GỢI Ý: bài có giọng hát nổi rõ trên nhạc đệm thì khá đúng, hoà âm dày / nhiều nhạc cụ thì kém.
  */
-import type { PitchFrame } from './audioAlign';
+import { AudioNote, PitchFrame, segmentNotes } from './audioAlign';
 
 const SR = 11025;
 const N = 1024; // ~93 ms mỗi khung
@@ -82,6 +82,8 @@ export function trackMelodyInMix(samples: Float32Array, sampleRate: number): Pit
   const K = 6; // số ứng viên cao độ mỗi khung
   const cands: { b: number; s: number }[][] = [];
   const energy: number[] = [];
+  /** √(đỉnh phổ lớn nhất) mỗi khung: nhân với độ nổi (đã chia theo đỉnh) → độ nổi tuyệt đối */
+  const scale: number[] = [];
   const sal = new Float64Array(NB);
   for (let p = 0; p + N <= x.length; p += HOP) {
     let e = 0;
@@ -90,6 +92,7 @@ export function trackMelodyInMix(samples: Float32Array, sampleRate: number): Pit
     fft(re, im);
     let maxMag = 0;
     for (let k = 0; k < N / 2; k++) { mag[k] = Math.hypot(re[k], im[k]); if (mag[k] > maxMag) maxMag = mag[k]; }
+    scale.push(Math.sqrt(maxMag));
     sal.fill(0);
     // đỉnh phổ (nội suy parabol) trong 70 Hz – 4.5 kHz, bỏ đỉnh nhỏ hơn 1/100 đỉnh lớn nhất (−40 dB);
     // giữ tối đa 30 đỉnh lớn nhất cho nhanh
@@ -169,6 +172,19 @@ export function trackMelodyInMix(samples: Float32Array, sampleRate: number): Pit
   const quiet = eSorted[Math.floor(eSorted.length * 0.1)] * 2 + eSorted[Math.floor(eSorted.length * 0.95)] * 0.03;
   return Array.from(path, (i, t) => {
     const voiced = i >= 0 && chosen[t] >= typical * 0.35 && energy[t] > quiet;
-    return { t: (t * HOP + N / 2) / SR, midi: voiced ? midiOfBin(cands[t][i].b) : null, rms: energy[t] };
+    // rms = độ to của riêng giai điệu (độ nổi tuyệt đối, bình phương để về thang biên độ), không phải của cả bài:
+    // tiếng trống / bè trầm làm âm lượng cả bài nhảy theo phách → trước đây một nốt ngân bị cắt ở mỗi tiếng trống
+    const level = i >= 0 ? (chosen[t] * scale[t]) ** 2 : 0;
+    return { t: (t * HOP + N / 2) / SR, midi: voiced ? midiOfBin(cands[t][i].b) : null, rms: level };
   });
+}
+
+/**
+ * Tách nốt từ khung của trackMelodyInMix. Âm lượng ở đây là độ to của riêng giai điệu, nhưng vẫn chập chờn hơn
+ * bản thu một giọng (giọng hát to nhỏ, đổi nguyên âm, nhạc đệm che bớt hoạ âm) → chỉ tính là hát lại nốt mới khi
+ * tụt dưới 25% đỉnh rồi lên lại ≥ 3 lần (bản thu một giọng: 45% / 1.8) — tránh một nốt ngân vỡ thành nhiều nốt
+ * cùng cao độ (lỗi "cà lăm"); nốt lặp thật có ngắt giữa hai tiếng nên vẫn tách.
+ */
+export function segmentMix(frames: PitchFrame[]): AudioNote[] {
+  return segmentNotes(frames, { dip: 0.25, rise: 3 });
 }

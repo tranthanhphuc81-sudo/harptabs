@@ -8,7 +8,7 @@
  */
 import { yin } from '../audio/pitch';
 import { hzToMidiFloat } from './harp';
-import { trackMelodyInMix } from './melodyMix';
+import { segmentMix, trackMelodyInMix } from './melodyMix';
 
 // ───────────────────────── dò cao độ ─────────────────────────
 
@@ -289,7 +289,7 @@ export function compareWithAudio(score: ScoreNote[], audio: AudioNote[], meter?:
  * nốt theo bài gốc làm bản quét sai hơn, sửa cao độ thì không).
  */
 export function analyzeRecording(samples: Float32Array, sampleRate: number, score: ScoreNote[], meter?: number, mode: 'solo' | 'mix' = 'solo'): Comparison & { notes: AudioNote[] } {
-  const notes = segmentNotes(mode === 'mix' ? trackMelodyInMix(samples, sampleRate) : trackPitch(samples, sampleRate));
+  const notes = mode === 'mix' ? segmentMix(trackMelodyInMix(samples, sampleRate)) : segmentNotes(trackPitch(samples, sampleRate));
   const r = compareWithAudio(score, notes, meter);
   if (mode === 'mix') r.suggestions = r.suggestions.filter((x) => x.kind === 'pitch');
   return { ...r, notes };
